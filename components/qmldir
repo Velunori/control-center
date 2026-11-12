@@ -1,0 +1,8 @@
+TrafficGraph 1.0 TrafficGraph.qml
+MixerRow 1.0 MixerRow.qml
+MonitorLayout 1.0 MonitorLayout.qml
+DisplaysPage 1.0 DisplaysPage.qml
+AudioPage 1.0 AudioPage.qml
+NetworkPage 1.0 NetworkPage.qml
+OverviewPage 1.0 OverviewPage.qml
+ToolsPage 1.0 ToolsPage.qml

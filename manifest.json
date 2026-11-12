@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "velunori.control-center",
+  "name": "Velunori Control Center",
+  "version": "0.1.0",
+  "author": "Velunori",
+  "description": "Unified audio mixer, network graphs, display layout and workspace manager.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "Widget.qml"},
+  "barWidget": {
+    "displayName": "Control Center", "category": "System", "allowMultiple": false, "defaultSection": "right",
+    "defaults": {"showTraffic": true},
+    "schema": [{"key": "showTraffic", "type": "boolean", "label": "Show upload/download graph"}]
+  }
+}
