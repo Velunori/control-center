@@ -5,7 +5,7 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
 - Upload/download graph on the bar; Ethernet/Wi-Fi connection details, counters,
   ping and DNS provider configuration inside the popup.
 - Integrated output/input selection, device volume, mute and application mixer.
-- Drag monitors to arrange them; choose resolution, scale, rotation, brightness
+- Drag monitors to arrange them with mandatory edge snapping on release; choose resolution, scale, rotation, brightness
   and workspace destinations. Preview changes before keeping them.
 - Overview uses switches and a separator for session modes. Recording and
   reminders have their own Tools tab; appearance retains live layout previews.
@@ -61,3 +61,5 @@ not billing-period usage; packet loss is the most recent ping probe. Network
 connection switching and Wi-Fi credentials are outside this initial version.
 Dictation keeps its existing system shortcut; notifications retain Omarchy's
 styling. Audio and display controls do not open the old native device panels.
+
+![Tools using fixture data](docs/tools.png)

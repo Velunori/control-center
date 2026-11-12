@@ -40,7 +40,11 @@ for attempt in {1..30}; do
 done
 [[ $ready == true ]] || { echo 'Plugin discovery failed; saved layout was not changed.' >&2; exit 1; }
 rollback_needed=true
-omarchy plugin enable velunori.control-center --section right
+# Enable writes configuration before requesting IPC reload. A hot reload can
+# temporarily stop responding even though the write succeeded; retry by restart.
+if ! omarchy plugin enable velunori.control-center --section right; then
+  echo 'Enable IPC interrupted; restarting to verify the saved configuration.' >&2
+fi
 # Load the new scoped core API and feature plugin together before removing legacy entries.
 echo 'Restarting shell to load the updated core API and Control Center.'
 omarchy restart shell
@@ -57,7 +61,19 @@ if [[ $ready != true ]]; then
   exit 1
 fi
 python3 "$repo_dir/scripts/migrate.py" "$config_dir/shell.json"
-omarchy-shell shell reloadConfig
+omarchy-shell shell reloadConfig || true
+ready=false
+for attempt in {1..30}; do
+  if omarchy-shell velunori status | python3 -c '
+import json,sys
+s=json.load(sys.stdin)
+legacy={"omarchy.monitor","omarchy.network","omarchy.audio","omarchy.power","omarchy.indicators"}
+visible=[w for w in s.get("widgets",[]) if w.get("visible") and w.get("width",0)>0]
+sys.exit(0 if any(w.get("id")=="velunori.control-center" for w in visible) and not any(w.get("id") in legacy for w in visible) else 1)
+'; then ready=true; break; fi
+  sleep 0.25
+done
+[[ $ready == true ]] || { echo 'Migration did not produce a bar without duplicate device controls.' >&2; false; }
 rollback_needed=false
 trap - ERR
 echo 'Control Center installed. No native Omarchy device-panel links remain in the feature.'

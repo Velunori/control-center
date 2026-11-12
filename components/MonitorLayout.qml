@@ -15,7 +15,7 @@ V.Surface {
     clip: true
     signal moved(string name, real x, real y, real threshold)
     signal selectedMonitor(string name)
-    Text { x: 14; y: 12; text: "Drag displays to arrange"; color: "#a4a2b1"; font.pixelSize: 11 }
+    Text { x: 14; y: 12; text: "Drag displays · edges snap on release"; color: "#a4a2b1"; font.pixelSize: 11 }
     Repeater {
         model: root.monitors.filter(function(row) { return row.enabled; })
         Rectangle {

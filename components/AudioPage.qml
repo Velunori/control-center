@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Controls
 import "../../velunori.core/kit" as V
 
 Item {
@@ -19,11 +20,19 @@ Item {
                 id: outputRow
                 required property var modelData
                 Layout.fillWidth: true; spacing: 5
-                V.Button {
-                    Layout.fillWidth: true
-                    text: (root.audio.defaultOutput === outputRow.modelData.name ? "✓  " : "") + outputRow.modelData.label
-                    accent: root.accent; implicitHeight: 32
-                    onClicked: root.backend.perform({kind: "default-output", target: outputRow.modelData.name})
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 12
+                    Text {
+                        Layout.fillWidth: true; text: outputRow.modelData.label
+                        color: "#eeedf3"; font.pixelSize: 13; wrapMode: Text.WordWrap
+                    }
+                    V.Button {
+                        text: root.audio.defaultOutput === outputRow.modelData.name ? "Selected" : "Use device"
+                        primary: root.audio.defaultOutput === outputRow.modelData.name
+                        enabled: root.audio.defaultOutput !== outputRow.modelData.name
+                        accent: root.accent; implicitHeight: 32; implicitWidth: 100
+                        onClicked: root.backend.perform({kind: "default-output", target: outputRow.modelData.name})
+                    }
                 }
                 MixerRow { Layout.fillWidth: true; entry: outputRow.modelData; backend: root.backend; category: "output"; accent: root.accent }
             }
@@ -37,10 +46,19 @@ Item {
                 id: inputRow
                 required property var modelData
                 Layout.fillWidth: true; spacing: 5
-                V.Button {
-                    Layout.fillWidth: true; text: (root.audio.defaultInput === inputRow.modelData.name ? "✓  " : "") + inputRow.modelData.label
-                    accent: root.accent; implicitHeight: 32
-                    onClicked: root.backend.perform({kind: "default-input", target: inputRow.modelData.name})
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 12
+                    Text {
+                        Layout.fillWidth: true; text: inputRow.modelData.label
+                        color: "#eeedf3"; font.pixelSize: 13; wrapMode: Text.WordWrap
+                    }
+                    V.Button {
+                        text: root.audio.defaultInput === inputRow.modelData.name ? "Selected" : "Use device"
+                        primary: root.audio.defaultInput === inputRow.modelData.name
+                        enabled: root.audio.defaultInput !== inputRow.modelData.name
+                        accent: root.accent; implicitHeight: 32; implicitWidth: 100
+                        onClicked: root.backend.perform({kind: "default-input", target: inputRow.modelData.name})
+                    }
                 }
                 MixerRow { Layout.fillWidth: true; entry: inputRow.modelData; backend: root.backend; category: "input"; accent: root.accent }
             }
