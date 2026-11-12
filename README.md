@@ -19,7 +19,7 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
   pages; appearance retains live layout previews. Leaving Appearance discards
   any unapplied preview. Capture reflects the current recording state.
 
-![Canvas overview using fixture data](docs/canvas-preview.png)
+![Compact Canvas overview using fixture data](docs/canvas-compact.png)
 
 ## Local installation
 
@@ -45,7 +45,7 @@ Click module headers to open Audio, Displays or Network in the same popup.
 The footer opens Appearance, Reminders (with the title field focused), or All
 controls. Capture opens recording controls only. Back returns to Canvas; the top-right close control dismisses the
 popup. Screen tiles in the overview select the brightness target; Arrange
-opens the full editor. The default panel is about 500 px wide including padding, with a compact
+opens the full editor. The default panel is about 440 px wide including padding, with a compact
 overview. Below 390 px of content width, paired modules stack. Available
 screen height limits the popup to at most 78% of the display; longer detail pages scroll.
 
@@ -95,7 +95,8 @@ below the scroll area. Wi-Fi connection management is pending hardware testing.
 
 The bar graph is highlighted only while Network is open. Other Control Center
 pages highlight only the gear. Composite widgets use core 0.4.1's zero-width
-host-indicator hint and paint their own complete target marks.
+host-indicator hint and paint their own target marks. Network uses a 2 px underline beneath the
+graph and rates.
 
 ![Pulse using fixture data](docs/pulse-preview.png)
 

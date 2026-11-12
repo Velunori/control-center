@@ -25,46 +25,47 @@ Item {
     }
     Timer { id: settle; interval: 1500; onTriggered: if (!volume.pressed) root.optimisticVolume = -1; else restart(); }
     ColumnLayout {
-        id: body; width: parent.width; spacing: 10
+        id: body; width: parent.width; spacing: 8
         GridLayout {
-            Layout.fillWidth: true; columns: root.compact ? 1 : 2; columnSpacing: 10; rowSpacing: 10
+            Layout.fillWidth: true; columns: root.compact ? 1 : 2; columnSpacing: 8; rowSpacing: 8
             V.Surface {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * .61; implicitHeight: 148
+                Layout.fillWidth: true; Layout.preferredWidth: root.width * .6; implicitHeight: 132
                 border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 14; spacing: 4
+                    anchors.fill: parent; anchors.margins: 12; spacing: 4
                     RowLayout {
                         Layout.fillWidth: true
                         CanvasIcon { symbol: "sound"; ink: root.accent }
-                        Text { Layout.fillWidth: true; text: "Sound"; color: "#eeedf3"; font.pixelSize: 17; font.weight: Font.Medium }
-                        AudioDevicePicker { objectName: "canvasOutputPicker"; backend: root.backend; accent: root.accent; maximumWidth: parent.width }
+                        Text { Layout.fillWidth: true; text: "Sound"; color: "#eeedf3"; font.pixelSize: 16; font.weight: Font.Medium }
+                        AudioDevicePicker { objectName: "canvasOutputPicker"; backend: root.backend; accent: root.accent; maximumWidth: parent.width; implicitHeight: 28 }
                     }
                     DeviceLabel { Layout.fillWidth: true; entry: root.output; devices: root.audio.outputs; color: "#a4a2b1" }
                     Item { Layout.fillHeight: true }
                     RowLayout {
-                        CanvasLink { implicitWidth: 32; symbol: root.output.muted ? "mute" : "sound"; text: ""; Accessible.name: root.output.muted ? "Unmute output" : "Mute output"; accent: root.accent; enabled: !!root.output.name; onClicked: root.backend.perform({kind: "mute", category: "output", target: root.output.name, value: !root.output.muted}) }
+                        CanvasLink { implicitWidth: 28; implicitHeight: 28; symbol: root.output.muted ? "mute" : "sound"; text: ""; Accessible.name: root.output.muted ? "Unmute output" : "Mute output"; accent: root.accent; enabled: !!root.output.name; onClicked: root.backend.perform({kind: "mute", category: "output", target: root.output.name, value: !root.output.muted}) }
                         V.Slider { id: volume; Layout.fillWidth: true; accent: root.accent; enabled: !!root.output.name; value: root.optimisticVolume >= 0 ? root.optimisticVolume : root.output.volume || 0; Accessible.name: "Output volume"; onMoved: root.setVolume(value) }
                         Text { text: Math.round((root.optimisticVolume >= 0 ? root.optimisticVolume : root.output.volume || 0) * 100) + "%"; color: "#eeedf3"; font.pixelSize: 12; Layout.preferredWidth: 32; horizontalAlignment: Text.AlignRight }
                     }
-                    CanvasLink { objectName: "canvasAudio"; text: "Mixer settings"; textSize: 11; implicitHeight: 24; arrow: true; accent: root.accent; Layout.fillWidth: true; onClicked: root.navigate("audio") }
+                    CanvasLink { objectName: "canvasAudio"; text: "Mixer settings"; textSize: 11; implicitHeight: 20; arrow: true; accent: root.accent; Layout.fillWidth: true; onClicked: root.navigate("audio") }
                 }
             }
             V.Surface {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * .39; implicitHeight: 148
+                Layout.fillWidth: true; Layout.preferredWidth: root.width * .4; implicitHeight: 132
                 border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 14; spacing: 4
-                    Text { text: "Modes"; color: "#eeedf3"; font.pixelSize: 17; font.weight: Font.Medium }
-                    Item { Layout.preferredHeight: 4 }
+                    anchors.fill: parent; anchors.margins: 12; spacing: 4
+                    Text { text: "Modes"; color: "#eeedf3"; font.pixelSize: 16; font.weight: Font.Medium }
+                    Item { Layout.preferredHeight: 0 }
                     Repeater {
                         model: [{id: "nightlight", title: "Night light", icon: "sun"}, {id: "dnd", title: "Quiet", icon: "moon"}, {id: "stayAwake", title: "Awake", icon: "awake"}]
                         RowLayout {
                             id: modeRow
                             required property var modelData
-                            Layout.fillWidth: true; spacing: 7
+                            Layout.fillWidth: true; spacing: 5
                             CanvasIcon { symbol: modeRow.modelData.icon; ink: root.accent; Layout.preferredWidth: 17; Layout.preferredHeight: 17 }
                             Text { text: modeRow.modelData.title; Layout.fillWidth: true; color: "#eeedf3"; font.pixelSize: 11; elide: Text.ElideRight }
                             V.Toggle {
+                                implicitHeight: 24
                                 accent: root.accent
                                 checked: root.bar && root.bar.desktopState ? root.bar.desktopState[modeRow.modelData.id] === true : false
                                 enabled: root.bar && root.bar.desktopState && root.bar.desktopState[modeRow.modelData.id + "Available"] === true
@@ -77,14 +78,14 @@ Item {
             }
         }
         V.Surface {
-            Layout.fillWidth: true; implicitHeight: 206; border.color: "#37373f"
+            Layout.fillWidth: true; implicitHeight: 166; border.color: "#37373f"
             ColumnLayout {
-                anchors.fill: parent; anchors.margins: 14; spacing: 8
+                anchors.fill: parent; anchors.margins: 12; spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
                     CanvasIcon { symbol: "display"; ink: root.accent }
-                    Text { text: "Displays"; color: "#eeedf3"; font.pixelSize: 17; font.weight: Font.Medium; Layout.fillWidth: true }
-                    CanvasLink { text: "Arrange"; arrow: true; accent: root.accent; onClicked: root.navigate("displays") }
+                    Text { text: "Displays"; color: "#eeedf3"; font.pixelSize: 16; font.weight: Font.Medium; Layout.fillWidth: true }
+                    CanvasLink { implicitHeight: 28; text: "Arrange"; arrow: true; accent: root.accent; onClicked: root.navigate("displays") }
                 }
                 MonitorLayout {
                     Layout.fillWidth: true; Layout.fillHeight: true
@@ -102,18 +103,17 @@ Item {
                         Accessible.name: "Selected display brightness"
                         onMoved: root.displayController.queueBrightness(value)
                     }
-                    Text { text: root.displayController && root.displayController.brightness !== null ? root.displayController.brightness + "%" : "N/A"; color: "#a4a2b1"; font.pixelSize: 12 }
+                    Text { text: (root.displayController ? root.displayController.selected + " · " : "") + (root.displayController && root.displayController.brightness !== null ? root.displayController.brightness + "%" : "N/A"); color: "#a4a2b1"; font.pixelSize: 12 }
                 }
-                Text { Layout.fillWidth: true; text: (root.displayController ? root.displayController.selected : "") + " · select a screen to adjust its brightness"; color: "#a4a2b1"; font.pixelSize: 11; elide: Text.ElideRight }
             }
         }
         GridLayout {
-            Layout.fillWidth: true; columns: root.compact ? 1 : 2; columnSpacing: 10; rowSpacing: 10
+            Layout.fillWidth: true; columns: root.compact ? 1 : 2; columnSpacing: 8; rowSpacing: 8
             V.Surface {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * .61; implicitHeight: 132; border.color: "#37373f"
+                Layout.fillWidth: true; Layout.preferredWidth: root.width * .6; implicitHeight: 112; border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 14; spacing: 6
-                    CanvasLink { Layout.fillWidth: true; symbol: "network"; text: "Network"; textSize: 17; arrow: true; accent: root.accent; onClicked: root.navigate("network") }
+                    anchors.fill: parent; anchors.margins: 12; spacing: 6
+                    CanvasLink { implicitHeight: 28; Layout.fillWidth: true; symbol: "network"; text: "Network"; textSize: 16; arrow: true; accent: root.accent; onClicked: root.navigate("network") }
                     RowLayout {
                         Text { text: "↓ " + Model.rate(root.backend.downloadRate); color: root.accent; font.pixelSize: 12 }
                         Item { Layout.fillWidth: true }
@@ -123,22 +123,22 @@ Item {
                 }
             }
             V.Surface {
-                Layout.fillWidth: true; Layout.preferredWidth: root.width * .39; implicitHeight: 132; border.color: "#37373f"
+                Layout.fillWidth: true; Layout.preferredWidth: root.width * .4; implicitHeight: 112; border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 14; spacing: 8
-                    CanvasLink { Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 17; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("capture") }
+                    anchors.fill: parent; anchors.margins: 12; spacing: 8
+                    CanvasLink { implicitHeight: 28; Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 16; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("capture") }
                     Text { text: root.recording ? "Recording in progress" : "Screen recording"; color: root.recording ? root.accent : "#a4a2b1"; font.pixelSize: 12 }
                     Item { Layout.fillHeight: true }
-                    V.Button { objectName: "canvasRecord"; Layout.fillWidth: true; implicitWidth: 130; text: root.recording ? "Stop recording" : "Start recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: false, stop: root.recording}) }
+                    V.Button { objectName: "canvasRecord"; Layout.fillWidth: true; implicitWidth: 130; implicitHeight: 34; text: root.recording ? "Stop" : "Record"; Accessible.name: root.recording ? "Stop screen recording" : "Start screen recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: false, stop: root.recording}) }
                 }
             }
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#37373f" }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            CanvasLink { Layout.fillWidth: true; symbol: "appearance"; text: "Appearance"; textSize: 12; accent: root.accent; onClicked: root.navigate("appearance") }
-            CanvasLink { Layout.fillWidth: true; symbol: "bell"; text: "Reminders"; textSize: 12; accent: root.accent; onClicked: root.navigate("reminders") }
-            CanvasLink { Layout.fillWidth: true; symbol: "grid"; text: "All controls"; textSize: 12; accent: root.accent; onClicked: root.navigate("controls") }
+            CanvasLink { Layout.fillWidth: true; symbol: "appearance"; text: "Appearance"; textSize: 11; implicitHeight: 28; accent: root.accent; onClicked: root.navigate("appearance") }
+            CanvasLink { Layout.fillWidth: true; symbol: "bell"; text: "Reminders"; textSize: 11; implicitHeight: 28; accent: root.accent; onClicked: root.navigate("reminders") }
+            CanvasLink { Layout.fillWidth: true; symbol: "grid"; text: "All controls"; textSize: 11; implicitHeight: 28; accent: root.accent; onClicked: root.navigate("controls") }
         }
     }
 }

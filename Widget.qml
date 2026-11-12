@@ -56,7 +56,7 @@ Item {
         id: popupComponent
         V.Panel {
             anchorItem: root; bar: root.bar; owner: root; open: root.opened
-            contentWidth: fittedContentWidth(500)
+            contentWidth: fittedContentWidth(440)
             contentHeight: fittedContentHeight(content.implicitHeight, screenH > 0 ? Math.floor(screenH * .78) : 720)
             focusTarget: keys
             function reset() { content.page = root.initialPage; content.resetAppearance(); }

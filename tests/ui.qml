@@ -81,7 +81,7 @@ ShellRoot {
         function perform(request) { lastRequest = request; if (request.kind === "brightness") actionCompleted(request, {ok: true, brightness: 65}); }
     }
     FloatingWindow {
-        visible: true; implicitWidth: Number(Quickshell.env("VELUNORI_PREVIEW_WIDTH")) || 500; implicitHeight: Number(Quickshell.env("VELUNORI_PREVIEW_HEIGHT")) || 650; color: "transparent"
+        visible: true; implicitWidth: Number(Quickshell.env("VELUNORI_PREVIEW_WIDTH")) || 440; implicitHeight: Number(Quickshell.env("VELUNORI_PREVIEW_HEIGHT")) || 580; color: "transparent"
         Rectangle {
             id: surface
             anchors.fill: parent; radius: 18; color: "#202026"; border.color: "#48464f"
@@ -104,7 +104,8 @@ ShellRoot {
             check(barWidget.controlsActive && !barWidget.networkActive, "opening Control Center does not highlight traffic");
             barWidget.currentPage = "network";
             check(!barWidget.controlsActive && barWidget.networkActive, "Network has an independent active target");
-            check(findItem(barWidget,"trafficButton").width === 96, "traffic highlight covers its complete click target");
+            var underline = findItem(barWidget,"trafficUnderline");
+            check(underline.visible && underline.height === 2 && underline.width === 90, "Network uses a full-width underline instead of an outline");
             barWidget.opened = false; check(!barWidget.networkActive && !barWidget.controlsActive, "closing clears both marks");
             mixer.setVolume(.75);
             check(fake.lastRequest.kind === "volume" && fake.lastRequest.target === "speakers", "inline mixer command");

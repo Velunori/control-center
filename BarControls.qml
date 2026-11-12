@@ -24,7 +24,7 @@ Item {
         x: 0; width: 96; height: root.height
         bar: root.bar; labelVisible: false; hasVisualContent: true
         active: root.networkActive
-        Rectangle { anchors.fill: parent; anchors.margins: 2; radius: 9; color: root.networkActive ? "#37363f" : "transparent"; border.color: root.networkActive ? designTokens.accent : "transparent" }
+        Rectangle { objectName: "trafficUnderline"; x: 3; y: parent.height - 4; width: parent.width - 6; height: 2; radius: 1; color: designTokens.accent; visible: root.networkActive }
         tooltipText: "Download " + Model.rate(root.backend.downloadRate) + " · Upload " + Model.rate(root.backend.uploadRate)
         onPressed: function(button) { if (button === Qt.LeftButton) root.requested("network"); }
         TrafficGraph { x: 3; y: 8; width: 42; height: parent.height - 16; samples: root.backend.history; downloadColor: designTokens.accent }
