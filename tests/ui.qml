@@ -75,7 +75,8 @@ ShellRoot {
             monitors: [{name: "DP-1", description: "Main display", x: 0, y: 0, width: 2560, height: 1440, mode: "2560x1440@144", modes: ["2560x1440@144", "1920x1080@60"], scale: 1, transform: 0, enabled: true},
                 {name: "DP-2", description: "Secondary display", x: 2560, y: 360, width: 1920, height: 1080, mode: "1920x1080@60", modes: ["1920x1080@60"], scale: 1, transform: 0, enabled: true}],
             workspaces: [], saved: {assignments: {"1": "DP-1", "2": "DP-2"}},
-            network: {type: "Ethernet", iface: "enp1s0", ip: "192.0.2.10", gateway: "192.0.2.1", connection: "Wired connection", speed: 1000, ping: 9.6, packetLoss: 0, dnsProvider: "DHCP", dnsServers: ["192.0.2.1"]}
+            network: {type: "Ethernet", iface: "enp1s0", ip: "192.0.2.10", gateway: "192.0.2.1", connection: "Wired connection", speed: 1000, ping: 9.6, packetLoss: 0, dnsProvider: "DHCP", dnsServers: ["192.0.2.1"]},
+            reminders: {available: true, items: [{unit: "omarchy-reminder-15m-1234567890", label: "Stretch", remaining: "14m 2s", at: 1794518174}]}
         })
         signal actionCompleted(var request, var response)
         function refresh() {}
@@ -154,6 +155,11 @@ ShellRoot {
             content.navigate("appearance");
             content.navigate("overview"); check(appearanceClears === 1, "leaving appearance discards live preview");
             content.navigate("reminders"); check(content.page === "reminders", "reminder footer opens its own page");
+            var removeReminder = findItem(content, "removeReminder");
+            check(findItems(content, "upcomingReminder").length === 1 && removeReminder && removeReminder.visible && removeReminder.width >= 60, "upcoming reminder has a visible remove action");
+            removeReminder.clicked();
+            check(fake.lastRequest.kind === "reminder-remove" && fake.lastRequest.target === "omarchy-reminder-15m-1234567890", "remove cancels only the selected reminder");
+            check(!findItem(content, "scheduleReminder").enabled, "empty reminder cannot be scheduled");
             content.navigate("capture"); check(content.page === "capture", "capture has its own page");
             var picker = findItem(content, "canvasOutputPicker");
             content.navigate("overview"); picker.clicked();

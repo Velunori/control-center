@@ -83,7 +83,7 @@ def audio_snapshot():
         'inputs': ['pactl', '-f', 'json', 'list', 'sources'],
         'streams': ['pactl', '-f', 'json', 'list', 'sink-inputs'],
     }
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futures = {key: pool.submit(command_json, cmd, []) for key, cmd in commands.items()}
         rows = {key: future.result() for key, future in futures.items()}
     default_output = run(['pactl', 'get-default-sink'], optional=True)
@@ -150,14 +150,29 @@ def recording_active():
     return bool(run(['pgrep', '-f', '^gpu-screen-recorder'], optional=True))
 
 
+def reminders_snapshot():
+    # Read the same timers as Omarchy's built-in reminders panel; do not keep
+    # a separate list that would miss reminders created outside Velunori.
+    raw = run(['omarchy-reminder', 'show', '--json'], optional=True)
+    try:
+        result = json.loads(raw)
+        rows = result['reminders']
+        if not isinstance(rows, list): raise ValueError('Invalid reminder list')
+        rows = [row for row in rows if isinstance(row, dict) and isinstance(row.get('at'), (int, float)) and isinstance(row.get('label'), str)]
+        return {'available': True, 'items': sorted(rows, key=lambda row: row['at'])}
+    except (ValueError, KeyError, TypeError):
+        return {'available': False, 'items': []}
+
+
 def snapshot():
-    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         audio = pool.submit(audio_snapshot)
         network = pool.submit(network_snapshot, True)
         monitors = pool.submit(monitors_snapshot)
+        reminders = pool.submit(reminders_snapshot)
         return {'audio': audio.result(), 'network': network.result(), 'monitors': monitors.result(),
                 'workspaces': command_json(['hyprctl', '-j', 'workspaces'], []),
-                'saved': read_json(SETTINGS, {'assignments': {}}), 'pending': read_json(PENDING), 'recording': recording_active()}
+                'saved': read_json(SETTINGS, {'assignments': {}}), 'pending': read_json(PENDING), 'recording': recording_active(), 'reminders': reminders.result()}
 
 
 def finite(value, minimum, maximum):
@@ -372,6 +387,15 @@ def action(request):
         # The recorder is backgrounded by Omarchy and inherits stdout. Pipes
         # would keep communicate() waiting for the entire recording.
         run(['omarchy-capture-screenrecording', *args], timeout=20, discard_output=True)
+    elif kind == 'reminder-remove':
+        unit = str(request.get('target', ''))
+        if not re.fullmatch(r'omarchy-reminder-[0-9]+m-[0-9]+', unit):
+            raise ValueError('Invalid reminder')
+        # Cancel both the timer and an already queued service for this reminder.
+        run(['systemctl', '--user', 'stop', unit + '.timer', unit + '.service'])
+        message = Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp')) / 'omarchy-reminders' / (unit + '.message')
+        message.unlink(missing_ok=True)
+        run(['omarchy-shell', '-q', 'omarchy.indicators', 'refresh'], optional=True)
     elif kind == 'reminder':
         minutes = int(finite(request.get('minutes', 10), 1, 10080))
         title = str(request.get('title', '')).strip()

@@ -10,14 +10,18 @@ Item {
     property color accent: "#a0ddbf"
     property string section: "capture"
     property string feedback: ""
+    readonly property var reminders: backend.snapshot.reminders || ({available: false, items: []})
     onSectionChanged: feedback = ""
     implicitHeight: body.implicitHeight
+    readonly property bool canSchedule: title.text.trim() !== "" && minutes.acceptableInput && !backend.busy
     function focusReminder() { title.forceActiveFocus(); }
+    function scheduleReminder() { if (canSchedule) backend.perform({kind: "reminder", title: title.text, minutes: Number(minutes.text)}); }
     Connections {
         target: root.backend
         function onActionCompleted(request, response) {
             if (!response.ok) return;
             if (request.kind === "reminder") { root.feedback = "Reminder scheduled"; title.clear(); }
+            if (request.kind === "reminder-remove") root.feedback = "Reminder removed";
             if (request.kind === "record") root.feedback = request.stop ? "Recording stopped" : "Recording started";
         }
     }
@@ -51,14 +55,18 @@ Item {
         }
         V.Surface {
             visible: root.section === "reminders"
-            Layout.fillWidth: true; implicitHeight: reminder.implicitHeight + 40
+            Layout.fillWidth: true; implicitHeight: reminder.implicitHeight + 24
             ColumnLayout {
-                id: reminder; anchors.fill: parent; anchors.margins: 20; spacing: 14
-                Text { text: "Remind me"; color: "#eeedf3"; font.pixelSize: 16; font.weight: Font.DemiBold }
-                TextField {
-                    id: title; Layout.fillWidth: true; implicitHeight: 46; leftPadding: 14; rightPadding: 14
-                    placeholderText: "What would you like to remember?"; placeholderTextColor: "#a4a2b1"; color: "#eeedf3"; font.pixelSize: 13
-                    background: Rectangle { radius: 12; color: "#202026"; border.color: title.activeFocus ? root.accent : "#48464f" }
+                id: reminder; anchors.fill: parent; anchors.margins: 12; spacing: 10
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    TextField {
+                        id: title; Layout.fillWidth: true; implicitHeight: 36; leftPadding: 12; rightPadding: 12
+                        placeholderText: "What would you like to remember?"; placeholderTextColor: "#a4a2b1"; color: "#eeedf3"; font.pixelSize: 13
+                        background: Rectangle { radius: 12; color: "#202026"; border.color: title.activeFocus ? root.accent : "#48464f" }
+                        onAccepted: root.scheduleReminder()
+                    }
+                    V.Button { objectName: "scheduleReminder"; text: "Schedule"; implicitWidth: 92; implicitHeight: 36; primary: true; accent: root.accent; enabled: root.canSchedule; onClicked: root.scheduleReminder() }
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -66,22 +74,60 @@ Item {
                         model: [5, 15, 30, 60]
                         V.Button {
                             required property int modelData
-                            Layout.fillWidth: true; implicitWidth: 60; implicitHeight: 34
+                            Layout.fillWidth: true; implicitWidth: 52; implicitHeight: 28
                             text: modelData === 60 ? "1 hour" : modelData + " min"; accent: root.accent; primary: Number(minutes.text) === modelData
                             onClicked: minutes.text = String(modelData)
                         }
                     }
-                }
-                RowLayout {
-                    Text { text: "After"; color: "#a4a2b1"; font.pixelSize: 13 }
                     TextField {
-                        id: minutes; text: "15"; Layout.preferredWidth: 68; implicitHeight: 38; leftPadding: 12; color: "#eeedf3"; font.pixelSize: 13
+                        id: minutes; text: "15"; Layout.preferredWidth: 52; implicitHeight: 28; leftPadding: 8; rightPadding: 8; topPadding: 0; bottomPadding: 0; color: "#eeedf3"; font.pixelSize: 13
+                        horizontalAlignment: TextInput.AlignHCenter; verticalAlignment: TextInput.AlignVCenter
+                        Accessible.name: "Minutes until reminder"
                         validator: IntValidator { bottom: 1; top: 10080 }
                         background: Rectangle { color: "#202026"; radius: 10; border.color: minutes.activeFocus ? root.accent : "#48464f" }
+                        onAccepted: root.scheduleReminder()
                     }
-                    Text { text: "minutes"; color: "#a4a2b1"; font.pixelSize: 13 }
-                    Item { Layout.fillWidth: true }
-                    V.Button { text: "Schedule"; primary: true; accent: root.accent; enabled: title.text.trim() !== "" && minutes.acceptableInput && !root.backend.busy; onClicked: root.backend.perform({kind: "reminder", title: title.text, minutes: Number(minutes.text)}) }
+                    Text { text: "min"; color: "#a4a2b1"; font.pixelSize: 13 }
+                }
+            }
+        }
+        ColumnLayout {
+            visible: root.section === "reminders"
+            Layout.fillWidth: true; spacing: 12
+            RowLayout {
+                Layout.fillWidth: true
+                Text { text: "Upcoming"; color: "#eeedf3"; font.pixelSize: 16; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                Text { text: String(root.reminders.items.length); color: root.accent; font.pixelSize: 13 }
+            }
+            Text {
+                visible: root.reminders.items.length === 0
+                text: root.reminders.available ? "No upcoming reminders" : "Could not load upcoming reminders"
+                Layout.fillWidth: true; wrapMode: Text.WordWrap
+                color: "#a4a2b1"; font.pixelSize: 13
+            }
+            Repeater {
+                model: root.reminders.items
+                ColumnLayout {
+                    id: reminderRow
+                    required property var modelData
+                    objectName: "upcomingReminder"
+                    Layout.fillWidth: true; spacing: 8
+                    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#37373f" }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 12
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 5
+                            Text { text: reminderRow.modelData.label; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#eeedf3"; font.pixelSize: 13 }
+                            Text { text: Qt.formatDateTime(new Date(reminderRow.modelData.at * 1000), "ddd, d MMM · HH:mm") + " · in " + reminderRow.modelData.remaining; color: root.accent; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                        }
+                        V.Button {
+                            objectName: "removeReminder"
+                            text: "Remove"; implicitWidth: 72; implicitHeight: 32
+                            Accessible.name: "Remove reminder: " + reminderRow.modelData.label
+                            enabled: !root.backend.busy; accent: root.accent
+                            onClicked: root.backend.perform({kind: "reminder-remove", target: reminderRow.modelData.unit})
+                        }
+                    }
                 }
             }
         }

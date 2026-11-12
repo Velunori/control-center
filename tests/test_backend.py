@@ -156,5 +156,46 @@ class ActionTests(unittest.TestCase):
             self.assertIn('1.1.1.1', run.call_args.kwargs['stdin'])
 
 
+
+class ReminderTests(unittest.TestCase):
+    def test_reads_existing_omarchy_timers_in_due_order(self):
+        rows = [{'label': 'Later', 'at': 200}, {'label': 'Earlier', 'at': 100}]
+        with patch.object(backend, 'run', return_value=json.dumps({'reminders': rows})) as run:
+            result = backend.reminders_snapshot()
+        self.assertTrue(result['available'])
+        self.assertEqual([row['label'] for row in result['items']], ['Earlier', 'Later'])
+        run.assert_called_once_with(['omarchy-reminder', 'show', '--json'], optional=True)
+
+    def test_unavailable_is_distinct_from_empty(self):
+        for raw in ('', 'invalid', '{}', '{"reminders":null}'):
+            with patch.object(backend, 'run', return_value=raw):
+                self.assertFalse(backend.reminders_snapshot()['available'])
+        with patch.object(backend, 'run', return_value='{"reminders":[]}'):
+            self.assertEqual(backend.reminders_snapshot(), {'available': True, 'items': []})
+
+
+class ReminderRemovalTests(unittest.TestCase):
+    def test_only_selected_timer_and_message_are_removed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            unit = 'omarchy-reminder-15m-1234567890'
+            folder = Path(directory) / 'omarchy-reminders'
+            folder.mkdir()
+            message = folder / (unit + '.message')
+            message.write_text('Reminder')
+            other = folder / 'omarchy-reminder-30m-1234567890.message'
+            other.write_text('Keep')
+            with patch.dict(backend.os.environ, {'XDG_RUNTIME_DIR': directory}), patch.object(backend, 'run', return_value='') as run:
+                self.assertTrue(backend.action({'kind': 'reminder-remove', 'target': unit})['ok'])
+            run.assert_any_call(['systemctl', '--user', 'stop', unit + '.timer', unit + '.service'])
+            self.assertFalse(message.exists())
+            self.assertTrue(other.exists())
+
+    def test_invalid_units_never_reach_systemctl(self):
+        for unit in ('other.service', '../file', 'omarchy-reminder-*.timer', '--all', ''):
+            with patch.object(backend, 'run') as run, self.assertRaises(ValueError):
+                backend.action({'kind': 'reminder-remove', 'target': unit})
+            run.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
