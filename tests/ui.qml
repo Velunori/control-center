@@ -128,6 +128,9 @@ ShellRoot {
             if (recordButton) recordButton.clicked();
             check(fake.lastRequest.kind === "record" && fake.lastRequest.stop === true, "Canvas capture stops a running recording");
             content.navigate("displays"); check(content.page === "displays", "Canvas opens display editor");
+            var previewAction = findItem(content,"displayPreview");
+            var footerPoint = previewAction.mapToItem(content, 0, 0);
+            check(previewAction.visible && footerPoint.y + previewAction.height <= content.height + 1, "display preview action is fully visible outside scroll area");
             var resolutionControl=findItem(content,"displayResolution");
             var refreshControl=findItem(content,"displayRefreshRate");
             resolutionControl.activated(1);

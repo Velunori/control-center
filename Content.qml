@@ -23,7 +23,7 @@ Item {
         {id: "reminders", title: "Reminders", subtitle: "Schedule a reminder", icon: "bell"}
     ]
     readonly property string pageTitle: page === "controls" ? "All controls" : ((destinations.find(function(item) { return item.id === root.page; }) || {}).title || "Control Center")
-    implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (networkAction.visible ? networkAction.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
+    implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (displayActions.visible ? displayActions.implicitHeight + 12 : 0) + (networkAction.visible ? networkAction.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
     signal closeRequested()
     function navigate(destination) {
         if (page === "appearance" && destination !== "appearance" && bar && bar.clearAppearancePreview) bar.clearAppearancePreview();
@@ -95,10 +95,16 @@ Item {
                 blocking: true
                 onWheel: function(event) { scroller.scrollByWheel(event); }
             }
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; stepSize: Math.min(1, 180 / Math.max(1, scroller.contentHeight - scroller.height)) }
+            ScrollBar.vertical: ScrollBar {
+                policy: scroller.contentHeight > scroller.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                minimumSize: 0.08; implicitWidth: 7
+                stepSize: Math.min(1, 180 / Math.max(1, scroller.contentHeight - scroller.height))
+                contentItem: Rectangle { implicitWidth: 5; radius: 3; color: designTokens.accent; opacity: 0.65 }
+                background: Rectangle { radius: 3; color: "#34343c" }
+            }
             Column {
                 id: pages
-                width: parent.width
+                width: Math.max(0, parent.width - (root.page === "overview" ? 0 : 12))
                 OverviewPage { visible: root.page === "overview"; width: parent.width; backend: root.backend; bar: root.bar; accent: designTokens.accent; displayController: displays; onNavigate: function(page) { root.navigate(page); } }
                 ColumnLayout {
                     visible: root.page === "controls"; width: parent.width; spacing: 8
@@ -130,6 +136,19 @@ Item {
                     onCancelRequested: { if (root.bar && root.bar.clearAppearancePreview) root.bar.clearAppearancePreview(); root.resetAppearance(); }
                 }
                 ToolsPage { id: tools; section: root.page; visible: root.page === "capture" || root.page === "reminders"; width: parent.width; backend: root.backend; accent: designTokens.accent }
+                Item { width: 1; height: 12 }
+            }
+        }
+        ColumnLayout {
+            id: displayActions
+            visible: root.page === "displays"
+            Layout.fillWidth: true; spacing: 10
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#37373f" }
+            RowLayout {
+                Layout.fillWidth: true
+                V.Button { objectName: "displayReset"; text: "Reset draft"; accent: designTokens.accent; onClicked: displays.reset() }
+                Item { Layout.fillWidth: true }
+                V.Button { objectName: "displayPreview"; text: "Preview layout"; primary: true; accent: designTokens.accent; enabled: displays.canPreview; onClicked: displays.previewLayout() }
             }
         }
         V.Button {

@@ -112,3 +112,9 @@ omarchy-shell velunori.control-center status
 
 Each instance includes `scroll.events`, received deltas, applied movement and
 available overflow. These values contain no network or device identifiers.
+
+Display editing keeps Reset draft / Preview layout in a fixed footer. Detail
+pages reserve space for a persistent scrollbar when content overflows, with
+bottom padding so the final row can scroll fully into view.
+
+![Display editor with pinned actions](docs/displays-footer.png)

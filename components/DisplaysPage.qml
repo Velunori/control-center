@@ -27,7 +27,9 @@ Item {
         var size = /^(\d+)x(\d+)/.exec(root.row.mode);
         return size && Math.abs(Number(size[1]) / scale - Math.round(Number(size[1]) / scale)) < 0.02 && Math.abs(Number(size[2]) / scale - Math.round(Number(size[2]) / scale)) < 0.02;
     }).map(String) : []
+    readonly property bool canPreview: dirty && !backend.busy && !backend.pendingLayout
     implicitHeight: body.implicitHeight
+    function previewLayout() { if (canPreview) backend.perform({kind: "display-preview", monitors: draft, assignments: assignments}); }
     function reset() {
         draft = Model.clone(backend.snapshot.monitors || []);
         assignments = Model.clone((backend.snapshot.saved || {}).assignments || {});
@@ -132,12 +134,7 @@ Item {
                 }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            V.Button { text: "Reset draft"; accent: root.accent; onClicked: root.reset() }
-            Item { Layout.fillWidth: true }
-            V.Button { text: "Preview layout"; primary: true; accent: root.accent; enabled: root.dirty && !root.backend.busy && !root.backend.pendingLayout; onClicked: root.backend.perform({kind: "display-preview", monitors: root.draft, assignments: root.assignments}) }
-        }
+
     }
     Timer { id: brightnessDebounce; interval: 150; onTriggered: { if (root.pendingBrightness) root.backend.perform(root.pendingBrightness); root.pendingBrightness = null; } }
 }
