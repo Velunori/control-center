@@ -1,6 +1,8 @@
 //@ pragma OmarchyLoadPatch
 import Quickshell
 import QtQuick
+import QtTest
+import Velunori.TestInput
 import "velunori.control-center"
 import "velunori.control-center/components"
 ShellRoot {
@@ -37,6 +39,8 @@ ShellRoot {
             rpcDone = true; finish();
         }
     }
+    TestEvent { id: inputEvents }
+    WheelInput { id: nativeWheel }
     Timer { interval: 80; running: true; onTriggered: transport.perform({kind: "brightness", monitor: "DP-1"}) }
     QtObject {
         id: host
@@ -150,8 +154,25 @@ ShellRoot {
             dragTest.updateDrag({x: 100, y: 100 - 350 * zoom}, false);
             dragTest.finishDrag(true); check(dragTest.drops === 1 && dragTest.droppedY === 0, "release commits the displayed snap once");
             var idle = JSON.parse(JSON.stringify(fake.snapshot)); idle.recording = false; fake.snapshot = idle;
-            uiDone = true;
-            finish();
+            content.navigate("network");
+            findItem(content,"networkDetails").clicked(); findItem(content,"networkDNS").clicked();
+            wheelProbe.start();
+        }
+    }
+    Timer {
+        id: wheelProbe; interval: 100
+        onTriggered: {
+            var scroller = findItem(content,"controlCenterScroll");
+            scroller.contentY = 0;
+            check(inputEvents.mouseWheel(scroller, scroller.width / 2, 50, Qt.NoButton, Qt.NoModifier, 0, -120, 0), "wheel event delivered");
+
+            check(Math.abs(scroller.contentY - Math.min(180, scroller.contentHeight - scroller.height)) < 1, "physical wheel notch uses accelerated scrolling");
+            var count = content.scrollDiagnostics.events;
+            scroller.contentY = 0;
+            check(nativeWheel.send(scroller, -20, 0, true), "native touchpad wheel delivered");
+            check(content.scrollDiagnostics.events === count + 1 && Math.abs(scroller.contentY - Math.min(60, scroller.contentHeight - scroller.height)) < 1, "touchpad-classified pixel scrolling uses the accelerated handler");
+            content.navigate("overview");
+            uiDone = true; finish();
         }
     }
     Timer {

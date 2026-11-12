@@ -68,7 +68,10 @@ bash scripts/check.sh
 ```
 
 Backend transaction tests, graph/layout model tests, QML lint and an offscreen
-UI test with mocked devices run without changing the desktop. Native audio,
+UI test with mocked devices run without changing the desktop. The UI test
+injects native mouse and touchpad wheel events and checks actual scroll
+distance. Building that test helper requires a C++ compiler, pkg-config and
+Qt development headers. Native audio,
 monitor dragging and multi-monitor popup placement still need a live session
 check. This environment cannot reach the desktop IPC sockets.
 
@@ -93,3 +96,16 @@ pages highlight only the gear. Composite widgets use core 0.4.1's zero-width
 host-indicator hint and paint their own complete target marks.
 
 ![Pulse using fixture data](docs/pulse-preview.png)
+
+## Scroll diagnostics
+
+Both mouse and touchpad-classified wheel events use the panel scroll handler.
+Full angular wheel steps move 180 px; smooth pixel deltas are amplified 3×.
+To inspect the live path after scrolling, run:
+
+```bash
+omarchy-shell velunori.control-center status
+```
+
+Each instance includes `scroll.events`, received deltas, applied movement and
+available overflow. These values contain no network or device identifiers.

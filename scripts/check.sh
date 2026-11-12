@@ -30,6 +30,15 @@ done
 /usr/lib/qt6/bin/qmllint -I "$runtime_dir/imports" --unqualified info --missing-property warning --incompatible-type info \
   "$runtime_dir/velunori.control-center/"*.qml "$runtime_dir/velunori.control-center/components/"*.qml \
   > "$runtime_dir/lint.log" 2>&1 || { cat "$runtime_dir/lint.log"; exit 1; }
+probe_dir="$runtime_dir/imports/Velunori/TestInput"
+mkdir -p "$probe_dir"
+/usr/lib/qt6/moc $(pkg-config --cflags Qt6Qml) "$repo_dir/tests/wheel-input.cpp" -o "$runtime_dir/wheel-input.moc"
+c++ -std=c++17 -fPIC -shared "$repo_dir/tests/wheel-input.cpp" -I"$runtime_dir" \
+  $(pkg-config --cflags --libs Qt6Quick Qt6Qml Qt6Gui) -o "$probe_dir/libwheelprobe.so"
+cat > "$probe_dir/qmldir" <<'EOF'
+module Velunori.TestInput
+plugin wheelprobe
+EOF
 cp "$repo_dir/tests/ui.qml" "$runtime_dir/shell.qml"
 mkdir -p "$runtime_dir/bin"
 cat > "$runtime_dir/bin/hyprctl" <<'EOF'
@@ -42,7 +51,7 @@ echo 65
 EOF
 chmod +x "$runtime_dir/bin/"*
 env -u WAYLAND_DISPLAY -u DISPLAY PATH="$runtime_dir/bin:$PATH" XDG_CONFIG_HOME="$runtime_dir/config" XDG_STATE_HOME="$runtime_dir/state" XDG_RUNTIME_DIR="$runtime_dir" \
-  QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=generic QT_QUICK_CONTROLS_STYLE=Basic QT_QUICK_BACKEND=software \
+  QML_IMPORT_PATH="$runtime_dir/imports" QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=generic QT_QUICK_CONTROLS_STYLE=Basic QT_QUICK_BACKEND=software \
   timeout 15s quickshell -p "$runtime_dir/shell.qml" --no-color > "$runtime_dir/ui.log" 2>&1 || { cat "$runtime_dir/ui.log"; exit 1; }
 cat "$runtime_dir/ui.log"
 rg -q 'CONTROL_CENTER_TEST_PASSED' "$runtime_dir/ui.log"

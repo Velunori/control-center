@@ -13,6 +13,7 @@ Item {
     property string preferredMonitor: ""
     property string page: "overview"
     property int secondsLeft: 0
+    property var scrollDiagnostics: ({events: 0})
     readonly property var destinations: [
         {id: "audio", title: "Audio", subtitle: "Devices, inputs and application mixer", icon: "sound"},
         {id: "displays", title: "Displays", subtitle: "Arrange screens and workspace destinations", icon: "display"},
@@ -74,13 +75,14 @@ Item {
         Flickable {
             id: scroller; objectName: "controlCenterScroll"
             function scrollByWheel(event) {
-                // Mouse drivers may supply both deltas. Prefer the wheel's
-                // angular delta so a tiny pixel delta cannot bypass acceleration.
-                // Touchpads retain native Flickable handling below.
-                var delta = event.angleDelta.y ? event.angleDelta.y / 120 * 180 : event.pixelDelta.y * 3;
+                // Wayland can classify smooth wheels as touchpads. Handle
+                // both devices; pixel deltas already carry continuous motion.
+                var delta = event.pixelDelta.y ? event.pixelDelta.y * 3 : event.angleDelta.y / 120 * 180;
                 if (!delta) { event.accepted = false; return; }
+                var before = contentY;
                 cancelFlick();
                 contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY - delta));
+                root.scrollDiagnostics = {events: (root.scrollDiagnostics.events || 0) + 1, angleY: event.angleDelta.y, pixelY: event.pixelDelta.y, delta: delta, before: before, after: contentY, overflow: Math.max(0, contentHeight - height)};
                 event.accepted = true;
             }
             Layout.minimumHeight: 0
@@ -89,7 +91,8 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             WheelHandler {
                 target: null
-                acceptedDevices: PointerDevice.Mouse
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                blocking: true
                 onWheel: function(event) { scroller.scrollByWheel(event); }
             }
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; stepSize: Math.min(1, 180 / Math.max(1, scroller.contentHeight - scroller.height)) }

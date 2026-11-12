@@ -15,6 +15,7 @@ Item {
     readonly property var anchorWindow: root.QsWindow.window
     property bool opened: false
     property string currentPage: "overview"
+    property var scrollDiagnostics: ({events: 0})
     // This combined widget paints distinct marks for its two click targets.
     readonly property real openPanelIndicatorWidth: 0
     readonly property bool networkActive: barControls.networkActive
@@ -66,6 +67,7 @@ Item {
                     id: content; anchors.fill: parent
                     backend: centerBackend; bar: root.bar; active: root.controlsActive
                     onPageChanged: root.currentPage = page
+                    onScrollDiagnosticsChanged: root.scrollDiagnostics = scrollDiagnostics
                     onCloseRequested: root.close()
                     preferredMonitor: root.anchorWindow && root.anchorWindow.screen ? root.anchorWindow.screen.name : ""
                 }
@@ -78,7 +80,7 @@ Item {
         function hide(): void { if (root.bar && root.bar.shell) root.bar.shell.hide(root.moduleName); else root.close(); }
         function status(): string {
             var instances = root.bar ? root.bar.moduleWidgets(root.moduleName) : [root];
-            return JSON.stringify({instances: instances.map(function(widget) { return {opened: widget.opened, width: widget.width}; }), legacyPanelLinks: false});
+            return JSON.stringify({instances: instances.map(function(widget) { return {opened: widget.opened, width: widget.width, scroll: widget.scrollDiagnostics}; }), legacyPanelLinks: false});
         }
     }
 }
