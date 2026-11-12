@@ -72,12 +72,26 @@ Item {
             text: root.backend.errorText; color: "#f0a6a6"; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
         Flickable {
-            id: scroller
+            id: scroller; objectName: "controlCenterScroll"
+            function scrollByWheel(event) {
+                // Keep high-resolution pixel deltas intact; a conventional
+                // mouse notch should move a useful portion of a detail row.
+                var delta = event.pixelDelta.y || event.angleDelta.y / 120 * 72;
+                if (!delta) { event.accepted = false; return; }
+                cancelFlick();
+                contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY - delta));
+                event.accepted = true;
+            }
             Layout.minimumHeight: 0
             Layout.fillWidth: true; Layout.fillHeight: true
             contentWidth: width; contentHeight: pages.implicitHeight; clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            WheelHandler {
+                target: null
+                acceptedDevices: PointerDevice.Mouse
+                onWheel: function(event) { scroller.scrollByWheel(event); }
+            }
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; stepSize: Math.min(1, 72 / Math.max(1, scroller.contentHeight - scroller.height)) }
             Column {
                 id: pages
                 width: parent.width
