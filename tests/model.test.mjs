@@ -53,3 +53,14 @@ test('resolution and Hz choices retain supported raw modes and deduplicate label
  assert.equal(model.modeForResolution(row,'1920x1080'),'1920x1080@120');
  assert.equal(model.modeForResolution({...row,mode:'2560x1440@60'},'1920x1080'),'1920x1080@60');
 });
+
+test('audio labels retain useful monitor and connector names without changing device IDs', () => {
+ const entry={id:'7',name:'alsa_output.long.name',label:'Raven/Raven2/Fenghuang HDMI/DP Audio Controller Digital Stereo (HDMI 2) [DELL P2424HEB]'};
+ assert.equal(model.audioLabel(entry,[]),'DELL P2424HEB · HDMI 2');
+ assert.equal(entry.name,'alsa_output.long.name');
+ assert.equal(model.audioLabel({label:'Ryzen HD Audio Controller Analog Stereo'},[]),'Ryzen · Analog stereo');
+ assert.equal(model.audioLabel({label:'USB Headphones'},[]),'USB Headphones');
+ const peers=[entry,{...entry,id:'8',name:'second_output'}];
+ assert.equal(model.audioLabel(entry,peers),'DELL P2424HEB · HDMI 2 · 7');
+ assert.equal(model.audioLabel(peers[1],peers),'DELL P2424HEB · HDMI 2 · 8');
+});

@@ -9,3 +9,4 @@ ToolsPage 1.0 ToolsPage.qml
 CanvasIcon 1.0 CanvasIcon.qml
 CanvasLink 1.0 CanvasLink.qml
 AudioDevicePicker 1.0 AudioDevicePicker.qml
+DeviceLabel 1.0 DeviceLabel.qml

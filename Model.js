@@ -113,3 +113,24 @@ function modeForResolution(row, resolution) {
     options.sort(function(a, b) { return Math.abs(a.hz - current) - Math.abs(b.hz - current); });
     return options.length ? options[0].mode : row.mode;
 }
+
+function audioBaseLabel(entry) {
+    var full = String((entry || {}).label || (entry || {}).name || "Unavailable").trim();
+    // Monitor names and explicit connector numbers are more useful than the
+    // GPU's codec/controller family. Preserve the original label separately.
+    var display = /\[([^\]]+)\]\s*$/.exec(full);
+    var connector = /\((HDMI(?:\s*\d+)?|DisplayPort(?:\s*\d+)?)\)/i.exec(full);
+    if (display) return display[1].trim() + (connector ? " · " + connector[1] : "");
+    if (connector) return connector[1];
+    var analog = /^(.*?)\s*(?:Analog Stereo|Analog Mono)\s*$/i.exec(full);
+    if (analog) {
+        var card = analog[1].replace(/\b(?:HD Audio Controller|Audio Controller|High Definition Audio|HD-Audio Generic)\b/gi, "").replace(/\s+/g, " ").trim();
+        return (card ? card + " · " : "") + (/Mono$/i.test(full) ? "Analog mono" : "Analog stereo");
+    }
+    return full;
+}
+function audioLabel(entry, devices) {
+    var label = audioBaseLabel(entry);
+    var duplicate = (devices || []).some(function(other) { return other.name !== (entry || {}).name && audioBaseLabel(other) === label; });
+    return duplicate ? label + " · " + ((entry || {}).id || (entry || {}).name) : label;
+}

@@ -39,7 +39,7 @@ Item {
                         Text { Layout.fillWidth: true; text: "Sound"; color: "#eeedf3"; font.pixelSize: 17; font.weight: Font.Medium }
                         AudioDevicePicker { objectName: "canvasOutputPicker"; backend: root.backend; accent: root.accent; maximumWidth: parent.width }
                     }
-                    Text { Layout.fillWidth: true; text: root.output.label; color: "#a4a2b1"; font.pixelSize: 12; elide: Text.ElideRight }
+                    DeviceLabel { Layout.fillWidth: true; entry: root.output; devices: root.audio.outputs; color: "#a4a2b1" }
                     Item { Layout.fillHeight: true }
                     RowLayout {
                         CanvasLink { implicitWidth: 32; symbol: root.output.muted ? "mute" : "sound"; text: ""; Accessible.name: root.output.muted ? "Unmute output" : "Mute output"; accent: root.accent; enabled: !!root.output.name; onClicked: root.backend.perform({kind: "mute", category: "output", target: root.output.name, value: !root.output.muted}) }

@@ -18,6 +18,11 @@ ShellRoot {
         for (var i = 0; i < children.length; i++) { var found = findItem(children[i], name); if (found) return found; }
         return null;
     }
+    function findItems(parent, name) {
+        var results = parent.objectName === name ? [parent] : [];
+        for (var child of (parent.children || [])) results = results.concat(findItems(child, name));
+        return results;
+    }
     function finish() {
         if (!uiDone || !rpcDone) return;
         console.log(failure ? "CONTROL_CENTER_TEST_FAILED: " + failure : "CONTROL_CENTER_TEST_PASSED");
@@ -109,6 +114,12 @@ ShellRoot {
             check(!!audioLink, "audio module header exists");
             if (audioLink) audioLink.clicked();
             check(content.page === "audio", "module header opens inline audio");
+            var outputs = findItems(content, "outputMixerRow");
+            check(outputs.length === fake.snapshot.audio.outputs.length && outputs.length === 2, "mixer shows all available outputs");
+            check(findItems(content,"inputMixerRow").length === fake.snapshot.audio.inputs.length, "mixer shows all available microphones");
+            check(outputs.filter(function(row) { return row.defaultDevice; }).length === 1, "default output is marked independently of volume controls");
+            outputs[1].setVolume(.3);
+            check(fake.lastRequest.target === "headphones" && fake.lastRequest.kind === "volume", "non-default output has an independent mixer control");
             var recordButton = findItem(content, "canvasRecord");
             if (recordButton) recordButton.clicked();
             check(fake.lastRequest.kind === "record" && fake.lastRequest.stop === false, "Canvas capture starts recording");

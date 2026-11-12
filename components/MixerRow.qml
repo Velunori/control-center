@@ -6,6 +6,8 @@ V.Surface {
     id: root
     property var entry: ({label: "No audio output", volume: 0, muted: false})
     readonly property var safeEntry: entry || ({label: "No audio output", volume: 0, muted: false})
+    property var devices: []
+    property bool defaultDevice: false
     property var backend: null
     property string category: "output"
     property color accent: "#c4aff1"
@@ -22,7 +24,8 @@ V.Surface {
         anchors.fill: parent; anchors.margins: 12; spacing: 4
         RowLayout {
             Layout.fillWidth: true
-            Text { Layout.fillWidth: true; text: root.safeEntry.label || root.safeEntry.name; color: "#eeedf3"; font.pixelSize: 12; elide: Text.ElideRight }
+            DeviceLabel { Layout.fillWidth: true; entry: root.safeEntry; devices: root.devices; application: root.category === "stream" }
+            Text { visible: root.defaultDevice; text: "Default"; color: root.accent; font.pixelSize: 10 }
             Text { text: Math.round((root.optimistic >= 0 ? root.optimistic : root.safeEntry.volume || 0) * 100) + "%"; color: "#a4a2b1"; font.pixelSize: 11 }
             V.Button {
                 implicitWidth: 66; implicitHeight: 27; text: root.safeEntry.muted ? "Unmute" : "Mute"; accent: root.accent

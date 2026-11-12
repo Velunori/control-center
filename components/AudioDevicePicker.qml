@@ -45,7 +45,7 @@ CanvasLink {
                         onClicked: root.choose(modelData.name)
                         contentItem: RowLayout {
                             spacing: 10
-                            Text { id: label; text: deviceRow.modelData.label; Layout.fillWidth: true; color: "#eeedf3"; font.pixelSize: 12; wrapMode: Text.WordWrap }
+                            DeviceLabel { id: label; entry: deviceRow.modelData; devices: root.devices; Layout.fillWidth: true; elide: Text.ElideNone; wrapMode: Text.WordWrap }
                             Text { text: root.selectedName === deviceRow.modelData.name ? "✓" : ""; color: root.accent; font.pixelSize: 16; Layout.preferredWidth: 18 }
                         }
                         leftPadding: 10; rightPadding: 10

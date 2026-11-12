@@ -5,7 +5,9 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
 - Upload/download graph on the bar; Ethernet/Wi-Fi connection details, counters,
   ping and DNS provider configuration inside the popup.
 - Headphone icon in Sound opens the output selector; Mixer settings opens
-  the selected output, microphone and application mixer without repeated devices.
+  all output devices, microphones and the application mixer. The default
+  device is marked separately. Device labels use monitor/connector names
+  where available, with the complete description in a hover tooltip.
 - Canvas overview: asymmetric Sound / Modes, Displays, Network / Capture
   modules, with inline detail pages and a back button.
 - Drag monitors with live corner/center magnets and alignment guides. Hold Alt
