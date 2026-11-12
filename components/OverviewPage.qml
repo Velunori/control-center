@@ -125,11 +125,11 @@ Item {
             V.Surface {
                 Layout.fillWidth: true; Layout.preferredWidth: root.width * .4; implicitHeight: 112; border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 12; spacing: 8
-                    CanvasLink { implicitHeight: 28; Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 16; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("capture") }
-                    Text { text: root.recording ? "Recording in progress" : "Screen recording"; color: root.recording ? root.accent : "#a4a2b1"; font.pixelSize: 12 }
+                    anchors.fill: parent; anchors.margins: 12; spacing: 4
+                    CanvasLink { implicitHeight: 24; Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 16; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("capture") }
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: root.recording ? "Recording in progress" : "Screen recording"; color: root.recording ? root.accent : "#a4a2b1"; font.pixelSize: 12 }
                     Item { Layout.fillHeight: true }
-                    V.Button { objectName: "canvasRecord"; Layout.fillWidth: true; implicitWidth: 130; implicitHeight: 34; text: root.recording ? "Stop" : "Record"; Accessible.name: root.recording ? "Stop screen recording" : "Start screen recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: false, stop: root.recording}) }
+                    V.Button { objectName: "canvasRecord"; Layout.fillWidth: true; Layout.minimumHeight: 34; Layout.preferredHeight: 34; Layout.maximumHeight: 34; implicitWidth: 130; implicitHeight: 34; topPadding: 0; bottomPadding: 0; text: root.recording ? "Stop" : "Record"; Accessible.name: root.recording ? "Stop screen recording" : "Start screen recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: false, stop: root.recording}) }
                 }
             }
         }
