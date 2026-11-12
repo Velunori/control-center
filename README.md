@@ -5,12 +5,18 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
 - Upload/download graph on the bar; Ethernet/Wi-Fi connection details, counters,
   ping and DNS provider configuration inside the popup.
 - Integrated output/input selection, device volume, mute and application mixer.
-- Drag monitors to arrange them with mandatory edge snapping on release; choose resolution, scale, rotation, brightness
-  and workspace destinations. Preview changes before keeping them.
-- Overview uses switches and a separator for session modes. Recording and
-  reminders have their own Tools tab; appearance retains live layout previews.
+- Canvas overview: asymmetric Sound / Modes, Displays, Network / Capture
+  modules, with inline detail pages and a back button.
+- Drag monitors with live corner/center magnets and alignment guides. Hold Alt
+  for a free preview; releasing still joins the nearest edge. Click selects
+  without changing the layout; cancelling a drag leaves the draft untouched.
+- Choose resolution, scale, rotation, brightness and workspace destinations.
+  Preview changes before keeping them.
+- Session modes use switches. Recording and reminders have an inline Tools
+  page; appearance retains live layout previews. Leaving Appearance discards
+  any unapplied preview. Capture reflects the current recording state.
 
-![Overview using fixture data](docs/overview.png)
+![Canvas overview using fixture data](docs/canvas-preview.png)
 
 ## Local installation
 
@@ -29,6 +35,16 @@ audio, monitor, power and indicator widgets. Other widgets and settings stay
 in order. Failed installation restores the saved layout. It does not update
 Omarchy or modify packaged files. Set widget `showTraffic` to false to hide
 the graph while keeping the Control Center button.
+
+## Canvas navigation
+
+Click module headers to open Audio, Displays or Network in the same popup.
+The footer opens Appearance, Reminders (with the title field focused), or All
+controls. Back returns to Canvas; the top-right close control dismisses the
+popup. Screen tiles in the overview select the brightness target; Arrange
+opens the full editor. The default panel is about 500 px wide including padding, with a compact
+overview. Below 390 px of content width, paired modules stack. Available
+screen height limits the popup to at most 78% of the display; longer detail pages scroll.
 
 ## Display changes
 
@@ -63,3 +79,5 @@ Dictation keeps its existing system shortcut; notifications retain Omarchy's
 styling. Audio and display controls do not open the old native device panels.
 
 ![Tools using fixture data](docs/tools.png)
+
+![Live magnetic alignment using fixture data](docs/canvas-arrange.png)

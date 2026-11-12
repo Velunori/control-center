@@ -2,6 +2,8 @@
 set -euo pipefail
 repo_dir=$(cd "$(dirname "$0")/.." && pwd -P)
 core_dir="${VELUNORI_CORE_PATH:-$(dirname "$repo_dir")/core}"
+layout="${VELUNORI_TEST_LAYOUT:-copy}"
+[[ "$layout" == copy || "$layout" == symlink ]] || { echo 'Unknown installation layout' >&2; exit 1; }
 python3 -m unittest discover -s "$repo_dir/tests" -p 'test_*.py'
 node "$repo_dir/tests/model.test.mjs"
 runtime_dir=$(mktemp -d)
@@ -12,6 +14,14 @@ cp "$repo_dir/"*.qml "$repo_dir/"*.js "$repo_dir/qmldir" "$runtime_dir/velunori.
 cp "$repo_dir/backend.py" "$runtime_dir/velunori.control-center/"
 cp -r "$repo_dir/components" "$runtime_dir/velunori.control-center/"
 cp -r "$core_dir/kit" "$core_dir/components" "$core_dir/design" "$core_dir/assets" "$runtime_dir/velunori.core/"
+if [[ "$layout" == symlink ]]; then
+  mkdir "$runtime_dir/checkouts"
+  mv "$runtime_dir/velunori.control-center" "$runtime_dir/checkouts/control-center"
+  mv "$runtime_dir/velunori.core" "$runtime_dir/checkouts/core"
+  ln -s core "$runtime_dir/checkouts/velunori.core"
+  ln -s "$runtime_dir/checkouts/control-center" "$runtime_dir/velunori.control-center"
+  ln -s "$runtime_dir/checkouts/core" "$runtime_dir/velunori.core"
+fi
 shell_dir="${OMARCHY_PATH:-/usr/share/omarchy}/shell"
 for module in Commons Ui; do
   ln -s "$shell_dir/$module" "$runtime_dir/imports/qs/$module"

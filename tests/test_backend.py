@@ -109,6 +109,18 @@ class TransactionTests(unittest.TestCase):
 
 
 class ActionTests(unittest.TestCase):
+    def test_background_helper_does_not_hold_the_rpc_output_pipe_open(self):
+        # Like the native recorder, the helper exits while its child remains.
+        backend.run(['/bin/sh', '-c', 'sleep 0.3 &'], timeout=0.15, discard_output=True)
+
+    def test_start_recording_never_toggles_off_an_existing_recording(self):
+        with patch.object(backend, 'recording_active', return_value=True), patch.object(backend, 'run') as run:
+            with self.assertRaisesRegex(ValueError, 'already running'):
+                backend.action({'kind': 'record'})
+            run.assert_not_called()
+            backend.action({'kind': 'record', 'stop': True})
+            run.assert_called_once_with(['omarchy-capture-screenrecording', '--stop-recording'], timeout=20, discard_output=True)
+
     def test_output_switch_does_not_rewire_dsp_or_easyeffects_streams(self):
         streams = [{'index': 1, 'properties': {}}, {'index': 2, 'properties': {'application.name': 'EasyEffects'}},
                    {'index': 3, 'properties': {'application.name': 'Browser'}}]

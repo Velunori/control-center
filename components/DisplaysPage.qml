@@ -57,7 +57,7 @@ Item {
         Text { text: "Your display layout"; color: "#eeedf3"; font.pixelSize: 18; font.weight: Font.DemiBold }
         Text { Layout.fillWidth: true; text: "Arrange, preview, then keep the changes. Unconfirmed layouts revert automatically."; color: "#a4a2b1"; font.pixelSize: 12; wrapMode: Text.WordWrap }
         MonitorLayout {
-            id: arrange
+            id: arrange; objectName: "displayArrangement"
             Layout.fillWidth: true; monitors: root.draft; selected: root.selected; accent: root.accent
             onSelectedMonitor: function(name) { root.selected = name; }
             onMoved: function(name, x, y, threshold) { root.draft = Model.move(root.draft, name, x, y, threshold); root.dirty = true; }

@@ -4,15 +4,30 @@ import QtQuick
 import "velunori.control-center"
 import "velunori.control-center/components"
 ShellRoot {
+    id: testRoot
     property string failure: ""
     property bool uiDone: false
+    property int appearanceClears: 0
     property bool rpcDone: false
     function check(value, message) { if (!value) failure += message + "; "; }
+    function findItem(parent, name) {
+        if (parent.objectName === name) return parent;
+        var children = parent.children || [];
+        for (var i = 0; i < children.length; i++) { var found = findItem(children[i], name); if (found) return found; }
+        return null;
+    }
     function finish() {
         if (!uiDone || !rpcDone) return;
         console.log(failure ? "CONTROL_CENTER_TEST_FAILED: " + failure : "CONTROL_CENTER_TEST_PASSED");
         if (!Quickshell.env("VELUNORI_PREVIEW_PATH")) Qt.quit();
-        else { content.page = Quickshell.env("VELUNORI_PREVIEW_PAGE") || "overview"; capture.start(); }
+        else {
+            content.page = Quickshell.env("VELUNORI_PREVIEW_PAGE") || "overview";
+            if (Quickshell.env("VELUNORI_PREVIEW_DRAG")) Qt.callLater(function() {
+                var diagram = findItem(content, "displayArrangement");
+                if (diagram) { diagram.beginDrag("DP-2", {x: 100, y: 100}); diagram.updateDrag({x: 100, y: 100 - 350 * diagram.zoom}, false); }
+            });
+            capture.start();
+        }
     }
     Backend {
         id: transport
@@ -30,7 +45,7 @@ ShellRoot {
         function setDesktopToggle(name, enabled) { var next = JSON.parse(JSON.stringify(desktopState)); next[name] = enabled; desktopState = next; return true; }
         function previewAppearance(value) { return true; }
         function applyAppearance(value) { return true; }
-        function clearAppearancePreview() {}
+        function clearAppearancePreview() { testRoot.appearanceClears++; }
     }
     QtObject {
         id: fake
@@ -57,12 +72,19 @@ ShellRoot {
         function perform(request) { lastRequest = request; if (request.kind === "brightness") actionCompleted(request, {ok: true, brightness: 65}); }
     }
     FloatingWindow {
-        visible: true; implicitWidth: 600; implicitHeight: 740; color: "transparent"
+        visible: true; implicitWidth: Number(Quickshell.env("VELUNORI_PREVIEW_WIDTH")) || 500; implicitHeight: Number(Quickshell.env("VELUNORI_PREVIEW_HEIGHT")) || 650; color: "transparent"
         Rectangle {
             id: surface
             anchors.fill: parent; radius: 18; color: "#202026"; border.color: "#48464f"
             Content { id: content; anchors.fill: parent; anchors.margins: 20; backend: fake; bar: host; active: true; preferredMonitor: "DP-1" }
         }
+    }
+    MonitorLayout {
+        id: dragTest
+        width: 500; height: 200; monitors: fake.snapshot.monitors
+        property int drops: 0
+        property real droppedY: 0
+        onMoved: function(name, x, y, threshold) { drops++; droppedY = y; }
     }
     MixerRow { id: mixer; width: 450; backend: fake; entry: fake.snapshot.audio.outputs[0] }
     Timer {
@@ -72,12 +94,38 @@ ShellRoot {
             check(fake.lastRequest.kind === "volume" && fake.lastRequest.target === "speakers", "inline mixer command");
             host.setDesktopToggle("dnd", true);
             check(host.desktopState.dnd, "live desktop toggle");
-            content.page = "displays";
-            content.page = "audio";
-            content.page = "network";
-            content.page = "appearance";
-            content.page = "tools";
-            content.page = "overview";
+            var audioLink = findItem(content, "canvasAudio");
+            check(!!audioLink, "audio module header exists");
+            if (audioLink) audioLink.clicked();
+            check(content.page === "audio", "module header opens inline audio");
+            var recordButton = findItem(content, "canvasRecord");
+            if (recordButton) recordButton.clicked();
+            check(fake.lastRequest.kind === "record" && fake.lastRequest.stop === false, "Canvas capture starts recording");
+            var next = JSON.parse(JSON.stringify(fake.snapshot)); next.recording = true; fake.snapshot = next;
+            if (recordButton) recordButton.clicked();
+            check(fake.lastRequest.kind === "record" && fake.lastRequest.stop === true, "Canvas capture stops a running recording");
+            content.navigate("displays"); check(content.page === "displays", "Canvas opens display editor");
+            content.navigate("network"); check(content.page === "network", "Canvas opens inline network");
+            content.navigate("appearance");
+            content.navigate("overview"); check(appearanceClears === 1, "leaving appearance discards live preview");
+            content.navigate("reminders"); check(content.page === "tools", "reminder footer opens Tools");
+            content.navigate("controls"); check(content.page === "controls", "all controls destination");
+            content.navigate("overview");
+            var original = JSON.stringify(dragTest.monitors);
+            var zoom = dragTest.zoom;
+            dragTest.beginDrag("DP-2", {x: 100, y: 100});
+            dragTest.updateDrag({x: 100, y: 100 - 350 * zoom}, false);
+            check(dragTest.dragging && dragTest.preview.rows[1].y === 0, "corner snaps before pointer release");
+            check(dragTest.preview.guides.length > 0, "live alignment guides");
+            check(dragTest.zoom === zoom, "preview camera remains fixed during drag");
+            check(JSON.stringify(dragTest.monitors) === original, "drag does not mutate monitor state");
+            dragTest.finishDrag(false); check(dragTest.drops === 0 && !dragTest.dragging, "cancel restores without a commit");
+            dragTest.beginDrag("DP-2", {x: 100, y: 100});
+            dragTest.finishDrag(true); check(dragTest.drops === 0, "selection click does not dirty layout");
+            dragTest.beginDrag("DP-2", {x: 100, y: 100});
+            dragTest.updateDrag({x: 100, y: 100 - 350 * zoom}, false);
+            dragTest.finishDrag(true); check(dragTest.drops === 1 && dragTest.droppedY === 0, "release commits the displayed snap once");
+            var idle = JSON.parse(JSON.stringify(fake.snapshot)); idle.recording = false; fake.snapshot = idle;
             uiDone = true;
             finish();
         }

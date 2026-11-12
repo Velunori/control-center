@@ -10,6 +10,7 @@ Item {
     property color accent: "#a0ddbf"
     property string feedback: ""
     implicitHeight: body.implicitHeight
+    function focusReminder() { title.forceActiveFocus(); }
     Connections {
         target: root.backend
         function onActionCompleted(request, response) {
@@ -40,8 +41,8 @@ Item {
                 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 10
-                    V.Button { Layout.fillWidth: true; text: "Start recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: recordAudio.checked}) }
-                    V.Button { text: "Stop"; implicitWidth: 80; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", stop: true}) }
+                    V.Button { Layout.fillWidth: true; text: "Start recording"; primary: true; accent: root.accent; enabled: !root.backend.busy && root.backend.snapshot.recording !== true; onClicked: root.backend.perform({kind: "record", audio: recordAudio.checked}) }
+                    V.Button { text: "Stop"; implicitWidth: 80; accent: root.accent; enabled: !root.backend.busy && root.backend.snapshot.recording === true; onClicked: root.backend.perform({kind: "record", stop: true}) }
                 }
             }
         }

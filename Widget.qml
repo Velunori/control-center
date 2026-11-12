@@ -59,8 +59,8 @@ Item {
         id: popupComponent
         V.Panel {
             anchorItem: root; bar: root.bar; owner: root; open: root.opened
-            contentWidth: Math.min(600, availableCardWidth > 0 ? availableCardWidth : 600)
-            contentHeight: fittedContentHeight(content.implicitHeight)
+            contentWidth: fittedContentWidth(500)
+            contentHeight: fittedContentHeight(content.implicitHeight, screenH > 0 ? Math.floor(screenH * .78) : 720)
             focusTarget: keys
             function reset() { content.page = root.initialPage; content.resetAppearance(); }
             Item {
@@ -69,6 +69,7 @@ Item {
                 Content {
                     id: content; anchors.fill: parent
                     backend: centerBackend; bar: root.bar; active: root.opened
+                    onCloseRequested: root.close()
                     preferredMonitor: root.anchorWindow && root.anchorWindow.screen ? root.anchorWindow.screen.name : ""
                 }
             }

@@ -22,3 +22,24 @@ test('far and overlapping drops attach to an unobstructed monitor edge', () => {
   assert.ok(vertical||horizontal);
  }
 });
+
+test('corner and center magnets expose alignment guides without mutating the draft', () => {
+ const rows = [{name:'A',x:0,y:0,mode:'2560x1440',scale:1,transform:0,enabled:true}, {name:'B',x:2560,y:0,mode:'1920x1080',scale:1,transform:0,enabled:true}];
+ for (const [y,expected] of [[12,0],[168,180],[349,360]]) {
+  const preview=model.placement(rows,'B',2570,y,30,false);
+  assert.equal(preview.rows[1].x,2560);
+  assert.equal(preview.rows[1].y,expected);
+  assert.ok(preview.guides.some(g=>g.axis==='y'));
+ }
+ const free=model.placement(rows,'B',6000,1200,30,true);
+ assert.equal(free.rows[1].x,6000); assert.equal(free.rows[1].y,1200);
+ assert.equal(free.guides.length,0); assert.equal(rows[1].y,0);
+});
+test('scaled portrait screens align on logical corners and avoid a third output', () => {
+ const rows=[{name:'A',x:0,y:0,mode:'2560x1440',scale:1,transform:0,enabled:true}, {name:'B',x:2560,y:0,mode:'1920x1080',scale:1.5,transform:1,enabled:true}, {name:'C',x:-1920,y:0,mode:'1920x1080',scale:1,transform:0,enabled:true}];
+ const preview=model.placement(rows,'B',2570,150,30,false);
+ assert.equal(preview.rows[1].y,160);
+ assert.equal(preview.rows[1].x,2560);
+ const blocked=model.placement(rows,'B',-700,0,30,false).rows[1];
+ assert.ok(blocked.x>=2560||blocked.y>=1080||blocked.y+1280<=0||blocked.x+720<=-1920);
+});

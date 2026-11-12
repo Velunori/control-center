@@ -23,9 +23,10 @@ SETTINGS = STATE / 'displays.json'
 PENDING = STATE / 'pending.json'
 
 
-def run(argv, *, optional=False, stdin=None, timeout=8):
+def run(argv, *, optional=False, stdin=None, timeout=8, discard_output=False):
     try:
-        result = subprocess.run([str(arg) for arg in argv], input=stdin, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run([str(arg) for arg in argv], input=stdin, stdout=subprocess.DEVNULL if discard_output else subprocess.PIPE,
+                                stderr=subprocess.DEVNULL if discard_output else subprocess.PIPE, text=True, timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as error:
         if optional:
             return ''
@@ -33,8 +34,8 @@ def run(argv, *, optional=False, stdin=None, timeout=8):
     if result.returncode:
         if optional:
             return ''
-        raise ValueError(result.stderr.strip() or result.stdout.strip() or f'{argv[0]} failed')
-    return result.stdout.strip()
+        raise ValueError((result.stderr or '').strip() or (result.stdout or '').strip() or f'{argv[0]} failed')
+    return (result.stdout or '').strip()
 
 
 def read_json(path, fallback=None):
@@ -144,6 +145,11 @@ def monitors_snapshot():
     return monitors
 
 
+def recording_active():
+    # Match the installed Omarchy recorder's own process probe.
+    return bool(run(['pgrep', '-f', '^gpu-screen-recorder'], optional=True))
+
+
 def snapshot():
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         audio = pool.submit(audio_snapshot)
@@ -151,7 +157,7 @@ def snapshot():
         monitors = pool.submit(monitors_snapshot)
         return {'audio': audio.result(), 'network': network.result(), 'monitors': monitors.result(),
                 'workspaces': command_json(['hyprctl', '-j', 'workspaces'], []),
-                'saved': read_json(SETTINGS, {'assignments': {}}), 'pending': read_json(PENDING)}
+                'saved': read_json(SETTINGS, {'assignments': {}}), 'pending': read_json(PENDING), 'recording': recording_active()}
 
 
 def finite(value, minimum, maximum):
@@ -358,10 +364,14 @@ def action(request):
             PENDING.unlink(missing_ok=True)
             return {'ok': True, 'configBackup': backup}
     elif kind == 'record':
+        if not request.get('stop') and recording_active():
+            raise ValueError('A recording is already running')
         args = ['--stop-recording'] if request.get('stop') else ['--fullscreen']
         if request.get('audio') and not request.get('stop'):
             args.append('--with-desktop-audio')
-        run(['omarchy-capture-screenrecording', *args], timeout=20)
+        # The recorder is backgrounded by Omarchy and inherits stdout. Pipes
+        # would keep communicate() waiting for the entire recording.
+        run(['omarchy-capture-screenrecording', *args], timeout=20, discard_output=True)
     elif kind == 'reminder':
         minutes = int(finite(request.get('minutes', 10), 1, 10080))
         title = str(request.get('title', '')).strip()

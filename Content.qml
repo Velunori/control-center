@@ -13,7 +13,22 @@ Item {
     property string preferredMonitor: ""
     property string page: "overview"
     property int secondsLeft: 0
-    implicitHeight: Math.min(740, header.implicitHeight + 12 + tabs.height + 12 + pages.implicitHeight + errorLabel.implicitHeight + 40)
+    readonly property var destinations: [
+        {id: "audio", title: "Audio", subtitle: "Devices, inputs and application mixer", icon: "sound"},
+        {id: "displays", title: "Displays", subtitle: "Arrange screens and workspace destinations", icon: "display"},
+        {id: "network", title: "Network", subtitle: "Traffic, connection details and DNS", icon: "network"},
+        {id: "appearance", title: "Appearance", subtitle: "Layout previews, accent and motion", icon: "appearance"},
+        {id: "tools", title: "Capture & reminders", subtitle: "Record your desktop or schedule a reminder", icon: "capture"}
+    ]
+    readonly property string pageTitle: page === "controls" ? "All controls" : ((destinations.find(function(item) { return item.id === root.page; }) || {}).title || "Control Center")
+    implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
+    signal closeRequested()
+    function navigate(destination) {
+        if (page === "appearance" && destination !== "appearance" && bar && bar.clearAppearancePreview) bar.clearAppearancePreview();
+        page = destination === "reminders" ? "tools" : destination;
+        if (destination === "reminders") Qt.callLater(function() { tools.focusReminder(); });
+    }
+    onPageChanged: { scroller.contentY = 0; if (page === "appearance") Qt.callLater(root.resetAppearance); }
     V.Theme { id: designTokens; bar: root.bar }
     function resetAppearance() {
         var style = bar && bar.velunori ? bar.velunori : {};
@@ -24,29 +39,23 @@ Item {
         anchors.fill: parent; spacing: 12
         RowLayout {
             id: header
+            Layout.minimumHeight: 34; Layout.maximumHeight: 34
             Layout.fillWidth: true
             Text { text: "VELUNORI"; color: designTokens.accent; font.pixelSize: 12; font.letterSpacing: 3 }
             Item { Layout.fillWidth: true }
             Text { text: "Control Center"; color: designTokens.muted; font.pixelSize: 12 }
+            CanvasLink { text: ""; symbol: "close"; implicitWidth: 30; accent: designTokens.muted; Accessible.name: "Close Control Center"; onClicked: root.closeRequested() }
         }
-        Flickable {
-            id: tabs
-            Layout.fillWidth: true; implicitHeight: 36
-            contentWidth: tabRow.width; contentHeight: height; clip: true
-            Row {
-                id: tabRow; spacing: 5
-                Repeater {
-                    model: [{id: "overview", label: "Overview"}, {id: "audio", label: "Audio"}, {id: "displays", label: "Displays"}, {id: "network", label: "Network"}, {id: "appearance", label: "Appearance"}, {id: "tools", label: "Tools"}]
-                    V.Button {
-                        required property var modelData
-                        implicitWidth: modelData.label === "Appearance" ? 100 : 78
-                        implicitHeight: 34; text: modelData.label; accent: designTokens.accent; primary: root.page === modelData.id
-                        onClicked: root.page = modelData.id
-                    }
-                }
-            }
+        RowLayout {
+            id: navigation
+            Layout.minimumHeight: 34; Layout.maximumHeight: 34
+            Layout.fillWidth: true; visible: root.page !== "overview"
+            CanvasLink { text: "Back"; symbol: "back"; accent: designTokens.accent; onClicked: root.navigate("overview") }
+            Item { Layout.fillWidth: true }
+            Text { text: root.pageTitle; color: designTokens.muted; font.pixelSize: 12 }
         }
         V.Surface {
+            id: confirmation
             visible: root.backend.pendingLayout !== null
             Layout.fillWidth: true; implicitHeight: 68
             RowLayout {
@@ -62,6 +71,8 @@ Item {
             text: root.backend.errorText; color: "#f0a6a6"; font.pixelSize: 12; wrapMode: Text.WordWrap
         }
         Flickable {
+            id: scroller
+            Layout.minimumHeight: 0
             Layout.fillWidth: true; Layout.fillHeight: true
             contentWidth: width; contentHeight: pages.implicitHeight; clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -69,7 +80,23 @@ Item {
             Column {
                 id: pages
                 width: parent.width
-                OverviewPage { visible: root.page === "overview"; width: parent.width; backend: root.backend; bar: root.bar; accent: designTokens.accent; displayController: displays; onNavigate: function(page) { root.page = page; } }
+                OverviewPage { visible: root.page === "overview"; width: parent.width; backend: root.backend; bar: root.bar; accent: designTokens.accent; displayController: displays; onNavigate: function(page) { root.navigate(page); } }
+                ColumnLayout {
+                    visible: root.page === "controls"; width: parent.width; spacing: 8
+                    Repeater {
+                        model: root.destinations
+                        V.Surface {
+                            id: destinationRow
+                            required property var modelData
+                            Layout.fillWidth: true; implicitHeight: 82; border.color: "#37373f"
+                            ColumnLayout {
+                                anchors.fill: parent; anchors.margins: 12; spacing: 2
+                                CanvasLink { Layout.fillWidth: true; text: destinationRow.modelData.title; symbol: destinationRow.modelData.icon; arrow: true; accent: designTokens.accent; onClicked: root.navigate(destinationRow.modelData.id) }
+                                Text { Layout.fillWidth: true; text: destinationRow.modelData.subtitle; color: designTokens.muted; font.pixelSize: 11; elide: Text.ElideRight }
+                            }
+                        }
+                    }
+                }
                 AudioPage { visible: root.page === "audio"; width: parent.width; backend: root.backend; accent: designTokens.accent }
                 DisplaysPage { id: displays; visible: root.page === "displays"; width: parent.width; backend: root.backend; preferredMonitor: root.preferredMonitor; accent: designTokens.accent }
                 NetworkPage { visible: root.page === "network"; width: parent.width; backend: root.backend; accent: designTokens.accent }
@@ -83,7 +110,7 @@ Item {
                     }
                     onCancelRequested: { if (root.bar && root.bar.clearAppearancePreview) root.bar.clearAppearancePreview(); root.resetAppearance(); }
                 }
-                ToolsPage { visible: root.page === "tools"; width: parent.width; backend: root.backend; accent: designTokens.accent }
+                ToolsPage { id: tools; visible: root.page === "tools"; width: parent.width; backend: root.backend; accent: designTokens.accent }
             }
         }
     }
