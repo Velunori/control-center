@@ -74,9 +74,10 @@ Item {
         Flickable {
             id: scroller; objectName: "controlCenterScroll"
             function scrollByWheel(event) {
-                // Keep high-resolution pixel deltas intact; a conventional
-                // mouse notch should move a useful portion of a detail row.
-                var delta = event.pixelDelta.y || event.angleDelta.y / 120 * 72;
+                // Mouse drivers may supply both deltas. Prefer the wheel's
+                // angular delta so a tiny pixel delta cannot bypass acceleration.
+                // Touchpads retain native Flickable handling below.
+                var delta = event.angleDelta.y ? event.angleDelta.y / 120 * 180 : event.pixelDelta.y * 3;
                 if (!delta) { event.accepted = false; return; }
                 cancelFlick();
                 contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY - delta));
@@ -91,7 +92,7 @@ Item {
                 acceptedDevices: PointerDevice.Mouse
                 onWheel: function(event) { scroller.scrollByWheel(event); }
             }
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; stepSize: Math.min(1, 72 / Math.max(1, scroller.contentHeight - scroller.height)) }
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; stepSize: Math.min(1, 180 / Math.max(1, scroller.contentHeight - scroller.height)) }
             Column {
                 id: pages
                 width: parent.width
