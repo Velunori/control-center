@@ -20,6 +20,9 @@ Item {
     readonly property var names: draft.map(function(item) { return item.name; })
     readonly property var enabledNames: draft.filter(function(item) { return item.enabled; }).map(function(item) { return item.name; })
     readonly property var modes: row ? [row.mode].concat((row.modes || []).filter(function(mode) { return mode !== row.mode; })) : []
+    readonly property var resolutions: Model.resolutions(row)
+    readonly property string resolution: Model.modeParts(row ? row.mode : "").resolution
+    readonly property var refreshModes: Model.refreshOptions(row, resolution)
     readonly property var scales: row ? [1, 1.25, 1.5, 1.6, 2, 3, 4].filter(function(scale) {
         var size = /^(\d+)x(\d+)/.exec(root.row.mode);
         return size && Math.abs(Number(size[1]) / scale - Math.round(Number(size[1]) / scale)) < 0.02 && Math.abs(Number(size[2]) / scale - Math.round(Number(size[2]) / scale)) < 0.02;
@@ -75,7 +78,12 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             Text { text: "Resolution"; color: "#a4a2b1"; font.pixelSize: 12 }
-            V.Choice { Layout.fillWidth: true; model: root.modes; currentIndex: 0; accent: root.accent; onActivated: function(index) { root.edit("mode", root.modes[index]); } }
+            V.Choice { objectName: "displayResolution"; Layout.fillWidth: true; model: root.resolutions; currentIndex: model.indexOf(root.resolution); accent: root.accent; onActivated: function(index) { root.edit("mode", Model.modeForResolution(root.row, root.resolutions[index])); } }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Text { text: "Refresh rate"; color: "#a4a2b1"; font.pixelSize: 12 }
+            V.Choice { objectName: "displayRefreshRate"; Layout.fillWidth: true; model: root.refreshModes.map(function(item) { return item.label; }); currentIndex: Math.max(0, root.refreshModes.findIndex(function(item) { return item.mode === root.row.mode; })); accent: root.accent; onActivated: function(index) { root.edit("mode", root.refreshModes[index].mode); } }
         }
         RowLayout {
             Layout.fillWidth: true

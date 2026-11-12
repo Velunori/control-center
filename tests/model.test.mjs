@@ -43,3 +43,13 @@ test('scaled portrait screens align on logical corners and avoid a third output'
  const blocked=model.placement(rows,'B',-700,0,30,false).rows[1];
  assert.ok(blocked.x>=2560||blocked.y>=1080||blocked.y+1280<=0||blocked.x+720<=-1920);
 });
+
+test('resolution and Hz choices retain supported raw modes and deduplicate labels', () => {
+ const row={mode:'2560x1440@143.97301',modes:['2560x1440@143.97','2560x1440@60','1920x1080@60','1920x1080@120']};
+ assert.equal(JSON.stringify(model.resolutions(row)),JSON.stringify(['2560x1440','1920x1080']));
+ const rates=model.refreshOptions(row,'2560x1440');
+ assert.equal(rates.length,2); assert.equal(rates[0].label,'143.97 Hz');
+ assert.equal(rates[0].mode,row.mode);
+ assert.equal(model.modeForResolution(row,'1920x1080'),'1920x1080@120');
+ assert.equal(model.modeForResolution({...row,mode:'2560x1440@60'},'1920x1080'),'1920x1080@60');
+});

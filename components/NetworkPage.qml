@@ -12,6 +12,7 @@ Item {
     readonly property var info: backend.snapshot.network || ({})
     property string provider: info.dnsProvider || "DHCP"
     implicitHeight: body.implicitHeight
+    function applyDNS() { backend.perform({kind: "dns", provider: provider, servers: servers.text}); }
     ColumnLayout {
         id: body; width: parent.width; spacing: 16
         RowLayout {
@@ -57,6 +58,5 @@ Item {
             background: Rectangle { radius: 10; color: "#29292f"; border.color: "#48464f" }
         }
         Text { Layout.fillWidth: true; text: "Current servers: " + (root.info.dnsServers || []).join(", "); color: "#a4a2b1"; font.pixelSize: 11; wrapMode: Text.WordWrap }
-        V.Button { text: "Apply DNS"; primary: true; accent: root.accent; enabled: !root.backend.busy && !root.backend.pendingLayout; onClicked: root.backend.perform({kind: "dns", provider: root.provider, servers: servers.text}) }
     }
 }

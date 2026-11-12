@@ -85,3 +85,31 @@ function bytes(value) {
     if (value >= 1024 * 1024 * 1024) return (value / 1024 / 1024 / 1024).toFixed(2) + " GB";
     return ((value || 0) / 1024 / 1024).toFixed(1) + " MB";
 }
+
+function modeParts(mode) {
+    var match = /^(\d+x\d+)(?:@([\d.]+))?/.exec(mode || "");
+    return {resolution: match ? match[1] : "", hz: match && match[2] ? Number(match[2]) : 0};
+}
+function resolutions(row) {
+    if (!row) return [];
+    return [row.mode].concat(row.modes || []).map(function(mode) { return modeParts(mode).resolution; })
+        .filter(function(value, index, values) { return value && values.indexOf(value) === index; });
+}
+function refreshOptions(row, resolution) {
+    if (!row) return [];
+    var seen = {}, result = [];
+    for (var mode of [row.mode].concat(row.modes || [])) {
+        var parts = modeParts(mode);
+        if (parts.resolution !== resolution) continue;
+        var key = parts.hz.toFixed(2);
+        if (seen[key]) continue;
+        seen[key] = true;
+        result.push({mode: mode, hz: parts.hz, label: parts.hz ? Number(key) + " Hz" : "Default"});
+    }
+    return result;
+}
+function modeForResolution(row, resolution) {
+    var options = refreshOptions(row, resolution), current = modeParts(row.mode).hz;
+    options.sort(function(a, b) { return Math.abs(a.hz - current) - Math.abs(b.hz - current); });
+    return options.length ? options[0].mode : row.mode;
+}

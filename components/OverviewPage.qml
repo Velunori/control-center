@@ -32,8 +32,13 @@ Item {
                 Layout.fillWidth: true; Layout.preferredWidth: root.width * .61; implicitHeight: 148
                 border.color: "#37373f"
                 ColumnLayout {
-                    anchors.fill: parent; anchors.margins: 14; spacing: 8
-                    CanvasLink { objectName: "canvasAudio"; Layout.fillWidth: true; symbol: "sound"; text: "Sound"; textSize: 17; arrow: true; accent: root.accent; onClicked: root.navigate("audio") }
+                    anchors.fill: parent; anchors.margins: 14; spacing: 4
+                    RowLayout {
+                        Layout.fillWidth: true
+                        CanvasIcon { symbol: "sound"; ink: root.accent }
+                        Text { Layout.fillWidth: true; text: "Sound"; color: "#eeedf3"; font.pixelSize: 17; font.weight: Font.Medium }
+                        AudioDevicePicker { objectName: "canvasOutputPicker"; backend: root.backend; accent: root.accent; maximumWidth: parent.width }
+                    }
                     Text { Layout.fillWidth: true; text: root.output.label; color: "#a4a2b1"; font.pixelSize: 12; elide: Text.ElideRight }
                     Item { Layout.fillHeight: true }
                     RowLayout {
@@ -41,6 +46,7 @@ Item {
                         V.Slider { id: volume; Layout.fillWidth: true; accent: root.accent; enabled: !!root.output.name; value: root.optimisticVolume >= 0 ? root.optimisticVolume : root.output.volume || 0; Accessible.name: "Output volume"; onMoved: root.setVolume(value) }
                         Text { text: Math.round((root.optimisticVolume >= 0 ? root.optimisticVolume : root.output.volume || 0) * 100) + "%"; color: "#eeedf3"; font.pixelSize: 12; Layout.preferredWidth: 32; horizontalAlignment: Text.AlignRight }
                     }
+                    CanvasLink { objectName: "canvasAudio"; text: "Mixer settings"; textSize: 11; implicitHeight: 24; arrow: true; accent: root.accent; Layout.fillWidth: true; onClicked: root.navigate("audio") }
                 }
             }
             V.Surface {
@@ -120,7 +126,7 @@ Item {
                 Layout.fillWidth: true; Layout.preferredWidth: root.width * .39; implicitHeight: 132; border.color: "#37373f"
                 ColumnLayout {
                     anchors.fill: parent; anchors.margins: 14; spacing: 8
-                    CanvasLink { Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 17; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("tools") }
+                    CanvasLink { Layout.fillWidth: true; symbol: "capture"; text: "Capture"; textSize: 17; arrow: true; accent: Model.secondaryAccent(root.accent); onClicked: root.navigate("capture") }
                     Text { text: root.recording ? "Recording in progress" : "Screen recording"; color: root.recording ? root.accent : "#a4a2b1"; font.pixelSize: 12 }
                     Item { Layout.fillHeight: true }
                     V.Button { objectName: "canvasRecord"; Layout.fillWidth: true; implicitWidth: 130; text: root.recording ? "Stop recording" : "Start recording"; primary: true; accent: root.accent; enabled: !root.backend.busy; onClicked: root.backend.perform({kind: "record", audio: false, stop: root.recording}) }

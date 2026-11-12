@@ -17,7 +17,9 @@ Canvas {
         c.lineCap = "round"; c.lineJoin = "round";
         function line(points) { c.beginPath(); c.moveTo(points[0], points[1]); for (var i = 2; i < points.length; i += 2) c.lineTo(points[i], points[i + 1]); c.stroke(); }
         function arc(x,y,r,a,b) { c.beginPath(); c.arc(x,y,r,a,b); c.stroke(); }
-        if (symbol === "sound" || symbol === "mute") {
+        if (symbol === "headphones") { arc(12,11,8,Math.PI,Math.PI*2); line([4,11,4,18,7,18,7,11,4,11]); line([20,11,20,18,17,18,17,11,20,11]); }
+        else if (symbol === "mic") { arc(12,8,3,Math.PI,Math.PI*2); line([9,8,9,12]); arc(12,12,3,0,Math.PI); line([15,12,15,8]); arc(12,12,6,0,Math.PI); line([12,18,12,22,8,22,16,22]); }
+        else if (symbol === "sound" || symbol === "mute") {
             line([3,9,7,9,12,5,12,19,7,15,3,15,3,9]);
             if (symbol === "mute") { line([17,9,22,15]); line([22,9,17,15]); }
             else { arc(11,12,6,-.7,.7); arc(11,12,10,-.7,.7); }

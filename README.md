@@ -4,16 +4,17 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
 
 - Upload/download graph on the bar; Ethernet/Wi-Fi connection details, counters,
   ping and DNS provider configuration inside the popup.
-- Integrated output/input selection, device volume, mute and application mixer.
+- Headphone icon in Sound opens the output selector; Mixer settings opens
+  the selected output, microphone and application mixer without repeated devices.
 - Canvas overview: asymmetric Sound / Modes, Displays, Network / Capture
   modules, with inline detail pages and a back button.
 - Drag monitors with live corner/center magnets and alignment guides. Hold Alt
   for a free preview; releasing still joins the nearest edge. Click selects
   without changing the layout; cancelling a drag leaves the draft untouched.
-- Choose resolution, scale, rotation, brightness and workspace destinations.
+- Choose resolution and Hz independently, then scale, rotation, brightness and workspace destinations.
   Preview changes before keeping them.
-- Session modes use switches. Recording and reminders have an inline Tools
-  page; appearance retains live layout previews. Leaving Appearance discards
+- Session modes use switches. Recording and reminders have separate inline
+  pages; appearance retains live layout previews. Leaving Appearance discards
   any unapplied preview. Capture reflects the current recording state.
 
 ![Canvas overview using fixture data](docs/canvas-preview.png)
@@ -40,7 +41,7 @@ the graph while keeping the Control Center button.
 
 Click module headers to open Audio, Displays or Network in the same popup.
 The footer opens Appearance, Reminders (with the title field focused), or All
-controls. Back returns to Canvas; the top-right close control dismisses the
+controls. Capture opens recording controls only. Back returns to Canvas; the top-right close control dismisses the
 popup. Screen tiles in the overview select the brightness target; Arrange
 opens the full editor. The default panel is about 500 px wide including padding, with a compact
 overview. Below 390 px of content width, paired modules stack. Available
@@ -81,3 +82,6 @@ styling. Audio and display controls do not open the old native device panels.
 ![Tools using fixture data](docs/tools.png)
 
 ![Live magnetic alignment using fixture data](docs/canvas-arrange.png)
+
+The Network DNS action stays pinned below the scroll area. Its visual redesign
+is pending selection between the two proposed concepts.

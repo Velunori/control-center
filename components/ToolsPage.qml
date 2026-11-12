@@ -8,7 +8,9 @@ Item {
     id: root
     required property var backend
     property color accent: "#a0ddbf"
+    property string section: "capture"
     property string feedback: ""
+    onSectionChanged: feedback = ""
     implicitHeight: body.implicitHeight
     function focusReminder() { title.forceActiveFocus(); }
     Connections {
@@ -21,8 +23,9 @@ Item {
     }
     ColumnLayout {
         id: body; width: parent.width; spacing: 16
-        Text { text: "Capture & reminders"; color: "#eeedf3"; font.pixelSize: 18; font.weight: Font.DemiBold }
+        Text { text: root.section === "reminders" ? "Reminders" : "Screen capture"; color: "#eeedf3"; font.pixelSize: 18; font.weight: Font.DemiBold }
         V.Surface {
+            visible: root.section === "capture"
             Layout.fillWidth: true; implicitHeight: capture.implicitHeight + 40
             ColumnLayout {
                 id: capture; anchors.fill: parent; anchors.margins: 20; spacing: 16
@@ -47,6 +50,7 @@ Item {
             }
         }
         V.Surface {
+            visible: root.section === "reminders"
             Layout.fillWidth: true; implicitHeight: reminder.implicitHeight + 40
             ColumnLayout {
                 id: reminder; anchors.fill: parent; anchors.margins: 20; spacing: 14

@@ -18,15 +18,16 @@ Item {
         {id: "displays", title: "Displays", subtitle: "Arrange screens and workspace destinations", icon: "display"},
         {id: "network", title: "Network", subtitle: "Traffic, connection details and DNS", icon: "network"},
         {id: "appearance", title: "Appearance", subtitle: "Layout previews, accent and motion", icon: "appearance"},
-        {id: "tools", title: "Capture & reminders", subtitle: "Record your desktop or schedule a reminder", icon: "capture"}
+        {id: "capture", title: "Capture", subtitle: "Record your desktop", icon: "capture"},
+        {id: "reminders", title: "Reminders", subtitle: "Schedule a reminder", icon: "bell"}
     ]
     readonly property string pageTitle: page === "controls" ? "All controls" : ((destinations.find(function(item) { return item.id === root.page; }) || {}).title || "Control Center")
-    implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
+    implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (networkAction.visible ? networkAction.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
     signal closeRequested()
     function navigate(destination) {
         if (page === "appearance" && destination !== "appearance" && bar && bar.clearAppearancePreview) bar.clearAppearancePreview();
-        page = destination === "reminders" ? "tools" : destination;
-        if (destination === "reminders") Qt.callLater(function() { tools.focusReminder(); });
+        page = destination === "tools" ? "capture" : destination;
+        if (destination === "reminders") Qt.callLater(function() { if (root.page === "reminders") tools.focusReminder(); });
     }
     onPageChanged: { scroller.contentY = 0; if (page === "appearance") Qt.callLater(root.resetAppearance); }
     V.Theme { id: designTokens; bar: root.bar }
@@ -99,7 +100,7 @@ Item {
                 }
                 AudioPage { visible: root.page === "audio"; width: parent.width; backend: root.backend; accent: designTokens.accent }
                 DisplaysPage { id: displays; visible: root.page === "displays"; width: parent.width; backend: root.backend; preferredMonitor: root.preferredMonitor; accent: designTokens.accent }
-                NetworkPage { visible: root.page === "network"; width: parent.width; backend: root.backend; accent: designTokens.accent }
+                NetworkPage { id: networkPage; visible: root.page === "network"; width: parent.width; backend: root.backend; accent: designTokens.accent }
                 V.AppearanceEditor {
                     id: editor
                     visible: root.page === "appearance"; width: parent.width
@@ -110,8 +111,15 @@ Item {
                     }
                     onCancelRequested: { if (root.bar && root.bar.clearAppearancePreview) root.bar.clearAppearancePreview(); root.resetAppearance(); }
                 }
-                ToolsPage { id: tools; visible: root.page === "tools"; width: parent.width; backend: root.backend; accent: designTokens.accent }
+                ToolsPage { id: tools; section: root.page; visible: root.page === "capture" || root.page === "reminders"; width: parent.width; backend: root.backend; accent: designTokens.accent }
             }
+        }
+        V.Button {
+            id: networkAction; objectName: "networkApply"
+            visible: root.page === "network"; text: "Apply DNS"; primary: true; accent: designTokens.accent
+            Layout.fillWidth: true; Layout.minimumHeight: 40; Layout.maximumHeight: 40
+            enabled: !root.backend.busy && !root.backend.pendingLayout
+            onClicked: networkPage.applyDNS()
         }
     }
     Timer {
