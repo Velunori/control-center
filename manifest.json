@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "velunori.control-center",
   "name": "Velunori Control Center",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": "Velunori",
   "description": "Unified audio mixer, network graphs, display layout and workspace manager.",
   "kinds": ["bar-widget"],

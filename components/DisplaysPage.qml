@@ -57,84 +57,133 @@ Item {
             if ((request.kind === "display-keep" || request.kind === "display-revert") && response.ok) root.dirty = false;
         }
     }
+    property bool assignmentsOpen: false
+    readonly property var selectedWorkspaces: Object.keys(assignments).filter(function(key) { return root.assignments[key] === root.selected; }).sort(function(a,b) { return Number(a) - Number(b); })
+    function assignWorkspace(workspace, monitor) {
+        var next = Model.clone(assignments), key = String(workspace);
+        if (monitor) next[key] = monitor; else delete next[key];
+        assignments = next; dirty = true;
+    }
     ColumnLayout {
-        id: body; width: parent.width; spacing: 14
-        Text { text: "Your display layout"; color: "#eeedf3"; font.pixelSize: 18; font.weight: Font.DemiBold }
-        Text { Layout.fillWidth: true; text: "Arrange, preview, then keep the changes. Unconfirmed layouts revert automatically."; color: "#a4a2b1"; font.pixelSize: 12; wrapMode: Text.WordWrap }
+        id: body; width: parent.width; spacing: 10
         MonitorLayout {
             id: arrange; objectName: "displayArrangement"
-            Layout.fillWidth: true; monitors: root.draft; selected: root.selected; accent: root.accent
+            Layout.fillWidth: true; implicitHeight: 180
+            monitors: root.draft; selected: root.selected; accent: root.accent
             onSelectedMonitor: function(name) { root.selected = name; }
             onMoved: function(name, x, y, threshold) { root.draft = Model.move(root.draft, name, x, y, threshold); root.dirty = true; }
         }
         RowLayout {
-            Layout.fillWidth: true
-            V.Choice { Layout.fillWidth: true; model: root.names; currentIndex: root.names.indexOf(root.selected); accent: root.accent; onActivated: function(index) { root.selected = root.names[index]; } }
+            Layout.fillWidth: true; spacing: 8
+            Flickable {
+                Layout.fillWidth: true; implicitHeight: 30
+                contentWidth: monitorTabs.implicitWidth; contentHeight: height; clip: true
+                flickableDirection: Flickable.HorizontalFlick; boundsBehavior: Flickable.StopAtBounds
+                Row {
+                    id: monitorTabs; spacing: 6
+                    Repeater {
+                        model: root.names
+                        V.Button {
+                            required property string modelData
+                            objectName: "displayTab_" + modelData
+                            text: modelData; implicitWidth: 66; implicitHeight: 30
+                            primary: root.selected === modelData; accent: root.accent
+                            onClicked: root.selected = modelData
+                        }
+                    }
+                }
+            }
+            Text { text: "Enable"; color: "#a4a2b1"; font.pixelSize: 11 }
             V.Toggle {
+                objectName: "displayEnabled"
                 accent: root.accent; checked: !!root.row && root.row.enabled
                 enabled: !!root.row && (!root.row.enabled || root.enabledNames.length > 1)
-                Accessible.name: "Display enabled"
+                Accessible.name: "Enable selected display"
                 onClicked: root.edit("enabled", checked)
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: "Resolution"; color: "#a4a2b1"; font.pixelSize: 12 }
-            V.Choice { objectName: "displayResolution"; Layout.fillWidth: true; model: root.resolutions; currentIndex: model.indexOf(root.resolution); accent: root.accent; onActivated: function(index) { root.edit("mode", Model.modeForResolution(root.row, root.resolutions[index])); } }
+        GridLayout {
+            objectName: "stageSettings"
+            Layout.fillWidth: true; columns: root.width < 300 ? 1 : 2
+            columnSpacing: 12; rowSpacing: 10
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+                Text { text: "Resolution"; color: "#a4a2b1"; font.pixelSize: 11 }
+                V.Choice { objectName: "displayResolution"; Layout.fillWidth: true; model: root.resolutions; currentIndex: model.indexOf(root.resolution); accent: root.accent; enabled: !!root.row; onActivated: function(index) { root.edit("mode", Model.modeForResolution(root.row, root.resolutions[index])); } }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+                Text { text: "Refresh rate"; color: "#a4a2b1"; font.pixelSize: 11 }
+                V.Choice { objectName: "displayRefreshRate"; Layout.fillWidth: true; model: root.refreshModes.map(function(item) { return item.label; }); currentIndex: Math.max(0, root.refreshModes.findIndex(function(item) { return item.mode === root.row.mode; })); accent: root.accent; enabled: !!root.row; onActivated: function(index) { root.edit("mode", root.refreshModes[index].mode); } }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+                Text { text: "Scale"; color: "#a4a2b1"; font.pixelSize: 11 }
+                V.Choice { objectName: "displayScale"; Layout.fillWidth: true; model: root.scales.map(function(value) { return Math.round(Number(value) * 100) + "%"; }); currentIndex: root.row ? root.scales.indexOf(String(root.row.scale)) : -1; accent: root.accent; enabled: !!root.row; onActivated: function(index) { root.edit("scale", Number(root.scales[index])); } }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+                Text { text: "Rotation"; color: "#a4a2b1"; font.pixelSize: 11 }
+                V.Choice { objectName: "displayRotation"; Layout.fillWidth: true; model: ["Landscape", "Portrait 90°", "Inverted", "Portrait 270°"]; currentIndex: root.row ? root.row.transform : 0; accent: root.accent; enabled: !!root.row; onActivated: function(index) { root.edit("transform", index); } }
+            }
         }
         RowLayout {
-            Layout.fillWidth: true
-            Text { text: "Refresh rate"; color: "#a4a2b1"; font.pixelSize: 12 }
-            V.Choice { objectName: "displayRefreshRate"; Layout.fillWidth: true; model: root.refreshModes.map(function(item) { return item.label; }); currentIndex: Math.max(0, root.refreshModes.findIndex(function(item) { return item.mode === root.row.mode; })); accent: root.accent; onActivated: function(index) { root.edit("mode", root.refreshModes[index].mode); } }
+            Layout.fillWidth: true; spacing: 8
+            CanvasIcon { symbol: "sun"; ink: "#a4a2b1"; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
+            Text { text: "Brightness"; color: "#a4a2b1"; font.pixelSize: 11 }
+            V.Slider {
+                Layout.fillWidth: true; from: 0; to: 100; stepSize: 1; accent: root.accent
+                enabled: root.brightness !== null; value: root.brightness === null ? 0 : root.brightness
+                Accessible.name: "Selected display brightness"
+                onMoved: root.queueBrightness(value)
+            }
+            Text { text: root.brightness === null ? "N/A" : root.brightness + "%"; color: "#a4a2b1"; font.pixelSize: 11 }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: "Scale"; color: "#a4a2b1"; font.pixelSize: 12 }
-            V.Choice { Layout.fillWidth: true; model: root.scales; currentIndex: root.row ? root.scales.indexOf(String(root.row.scale)) : -1; accent: root.accent; onActivated: function(index) { root.edit("scale", Number(root.scales[index])); } }
-            V.Choice { Layout.fillWidth: true; model: ["Landscape", "Portrait 90°", "Inverted", "Portrait 270°"]; currentIndex: root.row ? root.row.transform : 0; accent: root.accent; onActivated: function(index) { root.edit("transform", index); } }
-        }
-        RowLayout {
-            Text { text: "Brightness"; color: "#a4a2b1"; font.pixelSize: 12 }
-            Item { Layout.fillWidth: true }
-            Text { text: root.brightness === null ? "Unavailable on this display" : root.brightness + "%"; color: "#a4a2b1"; font.pixelSize: 12 }
-        }
-        V.Slider {
-            Layout.fillWidth: true; from: 0; to: 100; stepSize: 1; accent: root.accent
-            enabled: root.brightness !== null; value: root.brightness === null ? 0 : root.brightness
-            Accessible.name: "Selected display brightness"
-            onMoved: root.queueBrightness(value)
-        }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: "#48464f" }
-        RowLayout {
-            Layout.fillWidth: true
-            Text { text: "Workspace destinations"; color: "#eeedf3"; font.pixelSize: 15; font.weight: Font.DemiBold }
-            Item { Layout.fillWidth: true }
-            V.Button { text: showAssignments.checked ? "Hide" : "Configure"; implicitWidth: 90; implicitHeight: 30; accent: root.accent; onClicked: showAssignments.checked = !showAssignments.checked }
-        }
-        CheckBox { id: showAssignments; visible: false }
-        Text { Layout.fillWidth: true; text: "Saved monitor rules apply to workspace placement after reload and creation."; color: "#a4a2b1"; font.pixelSize: 11; wrapMode: Text.WordWrap }
-        ColumnLayout {
-            visible: showAssignments.checked; Layout.fillWidth: true
-            Repeater {
-                model: 10
+        V.Surface {
+            Layout.fillWidth: true; implicitHeight: workspaces.implicitHeight + 16; border.color: "#37373f"
+            ColumnLayout {
+                id: workspaces; anchors.fill: parent; anchors.margins: 8; spacing: 8
                 RowLayout {
-                    id: workspaceRow
-                    required property int index
-                    Layout.fillWidth: true
-                    Text { text: "Workspace " + (workspaceRow.index + 1); color: "#eeedf3"; font.pixelSize: 12; Layout.preferredWidth: 110 }
-                    V.Choice {
-                        Layout.fillWidth: true; model: ["Automatic"].concat(root.enabledNames); accent: root.accent
-                        currentIndex: Math.max(0, model.indexOf(root.assignments[String(workspaceRow.index + 1)] || "Automatic"))
-                        onActivated: function(index) {
-                            var next = Model.clone(root.assignments), key = String(workspaceRow.index + 1);
-                            if (index === 0) delete next[key]; else next[key] = root.enabledNames[index - 1];
-                            root.assignments = next; root.dirty = true;
+                    Layout.fillWidth: true; spacing: 6
+                    CanvasLink { objectName: "stageWorkspaces"; Layout.fillWidth: true; symbol: "grid"; text: "Workspaces"; implicitHeight: 28; textSize: 13; accent: root.accent; onClicked: root.assignmentsOpen = !root.assignmentsOpen }
+                    Repeater {
+                        model: root.selectedWorkspaces.slice(0,3)
+                        Rectangle {
+                            required property string modelData
+                            implicitWidth: 22; implicitHeight: 22; radius: 6
+                            color: Qt.rgba(root.accent.r,root.accent.g,root.accent.b,.2)
+                            Text { anchors.centerIn: parent; text: parent.modelData; color: root.accent; font.pixelSize: 11 }
+                        }
+                    }
+                    Text { visible: root.selectedWorkspaces.length === 0; text: "Automatic"; color: "#a4a2b1"; font.pixelSize: 10 }
+                    CanvasLink { text: ""; symbol: "chevron"; implicitWidth: 24; implicitHeight: 28; rotation: root.assignmentsOpen ? 90 : 0; accent: root.accent; Accessible.name: "Configure workspace destinations"; onClicked: root.assignmentsOpen = !root.assignmentsOpen }
+                }
+                ColumnLayout {
+                    visible: root.assignmentsOpen; Layout.fillWidth: true; spacing: 8
+                    Text { Layout.fillWidth: true; text: "Monitor rules apply after reload and workspace creation."; color: "#a4a2b1"; font.pixelSize: 10; wrapMode: Text.WordWrap }
+                    GridLayout {
+                        Layout.fillWidth: true; columns: root.width < 340 ? 1 : 2; columnSpacing: 10; rowSpacing: 6
+                        Repeater {
+                            model: 10
+                            RowLayout {
+                                id: workspaceRow
+                                required property int index
+                                Layout.fillWidth: true; Layout.preferredWidth: 1
+                                Text { text: String(workspaceRow.index + 1); color: "#a4a2b1"; font.pixelSize: 11; Layout.preferredWidth: 16 }
+                                V.Choice {
+                                    objectName: "workspaceDestination_" + (workspaceRow.index + 1)
+                                    Layout.fillWidth: true; implicitHeight: 30
+                                    model: ["Automatic"].concat(root.enabledNames); accent: root.accent
+                                    Accessible.name: "Workspace " + (workspaceRow.index + 1) + " monitor"
+                                    currentIndex: Math.max(0, model.indexOf(root.assignments[String(workspaceRow.index + 1)] || "Automatic"))
+                                    onActivated: function(index) { root.assignWorkspace(workspaceRow.index + 1, index === 0 ? "" : root.enabledNames[index - 1]); }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-
     }
     Timer { id: brightnessDebounce; interval: 150; onTriggered: { if (root.pendingBrightness) root.backend.perform(root.pendingBrightness); root.pendingBrightness = null; } }
 }

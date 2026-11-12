@@ -53,8 +53,10 @@ Item {
             Layout.minimumHeight: 34; Layout.maximumHeight: 34
             Layout.fillWidth: true; visible: root.page !== "overview"
             CanvasLink { text: "Back"; symbol: "back"; accent: designTokens.accent; onClicked: root.navigate("overview") }
-            Item { Layout.fillWidth: true }
-            Text { text: root.pageTitle; color: designTokens.muted; font.pixelSize: 12 }
+            Item { visible: root.page !== "displays"; Layout.fillWidth: true }
+            Rectangle { visible: root.page === "displays"; implicitWidth: 1; implicitHeight: 18; color: "#48464f" }
+            CanvasIcon { visible: root.page === "displays"; symbol: "display"; ink: designTokens.accent; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+            Text { text: root.pageTitle; color: root.page === "displays" ? designTokens.text : designTokens.muted; font.pixelSize: root.page === "displays" ? 16 : 12; Layout.fillWidth: root.page === "displays" }
         }
         V.Surface {
             id: confirmation
@@ -123,7 +125,7 @@ Item {
                     }
                 }
                 AudioPage { visible: root.page === "audio"; width: parent.width; backend: root.backend; accent: designTokens.accent }
-                DisplaysPage { id: displays; visible: root.page === "displays"; width: parent.width; backend: root.backend; preferredMonitor: root.preferredMonitor; accent: designTokens.accent }
+                DisplaysPage { id: displays; objectName: "displayEditor"; visible: root.page === "displays"; width: parent.width; backend: root.backend; preferredMonitor: root.preferredMonitor; accent: designTokens.accent }
                 NetworkPage { id: networkPage; visible: root.page === "network"; width: parent.width; backend: root.backend; accent: designTokens.accent }
                 V.AppearanceEditor {
                     id: editor

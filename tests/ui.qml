@@ -29,6 +29,7 @@ ShellRoot {
         if (!Quickshell.env("VELUNORI_PREVIEW_PATH")) Qt.quit();
         else {
             content.page = Quickshell.env("VELUNORI_PREVIEW_PAGE") || "overview";
+            if (content.page === "displays") findItem(content, "displayEditor").reset();
             if (Quickshell.env("VELUNORI_PREVIEW_DRAG")) Qt.callLater(function() {
                 var diagram = findItem(content, "displayArrangement");
                 if (diagram) { diagram.beginDrag("DP-2", {x: 100, y: 100}); diagram.updateDrag({x: 100, y: 100 - 350 * diagram.zoom}, false); }
@@ -131,6 +132,14 @@ ShellRoot {
             var previewAction = findItem(content,"displayPreview");
             var footerPoint = previewAction.mapToItem(content, 0, 0);
             check(previewAction.visible && footerPoint.y + previewAction.height <= content.height + 1, "display preview action is fully visible outside scroll area");
+            check(findItem(content,"stageSettings").columns === 2, "Stage settings use two columns at desktop popup width");
+            var controller = findItem(content,"displayEditor");
+            findItem(content,"displayTab_DP-2").clicked(); check(controller.selected === "DP-2", "Stage tabs select a monitor");
+            findItem(content,"displayTab_DP-1").clicked();
+            findItem(content,"stageWorkspaces").clicked(); check(controller.assignmentsOpen, "workspace summary expands in place");
+            findItem(content,"workspaceDestination_3").activated(2);
+            check(controller.assignments['3'] === "DP-2" && controller.dirty, "workspace destination edits remain in the preview draft");
+            findItem(content,"stageWorkspaces").clicked();
             var resolutionControl=findItem(content,"displayResolution");
             var refreshControl=findItem(content,"displayRefreshRate");
             resolutionControl.activated(1);

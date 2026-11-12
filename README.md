@@ -118,3 +118,15 @@ pages reserve space for a persistent scrollbar when content overflows, with
 bottom padding so the final row can scroll fully into view.
 
 ![Display editor with pinned actions](docs/displays-footer.png)
+
+## Stage display editor
+
+Stage prioritizes the magnetic layout canvas, with monitor tabs and an enable
+switch beneath it. Resolution and refresh rate are independent selectors in
+an adaptive two-column grid with scale (percent) and rotation. Brightness names
+the selected display through the existing controller. Workspace destinations
+stay collapsed until expanded; numbered chips summarize explicit rules for
+the selected output. Reset / Preview remain pinned outside the scroll area.
+The existing 15-second preview/keep/revert transaction is unchanged.
+
+![Stage using fixture data](docs/stage-preview.png)

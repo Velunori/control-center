@@ -71,7 +71,7 @@ V.Surface {
             Column {
                 anchors.centerIn: parent; width: parent.width - 12; spacing: 4
                 Text { width: parent.width; text: tile.row.name; color: "#eeedf3"; font.pixelSize: 12; font.weight: Font.Medium; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter }
-                Text { visible: tile.height > 65 && tile.width > 100; width: parent.width; text: tile.row.width + " × " + tile.row.height; color: "#a4a2b1"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter }
+                Text { visible: tile.height > 65 && tile.width > 100; width: parent.width; text: Model.modeParts(tile.row.mode).resolution.replace("x", " × "); color: "#a4a2b1"; font.pixelSize: 10; horizontalAlignment: Text.AlignHCenter }
             }
             MouseArea {
                 anchors.fill: parent
