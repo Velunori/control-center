@@ -11,7 +11,7 @@ python3 - "$core_dir/manifest.json" "$config_dir/shell.json" <<'PY'
 import json, sys
 core = json.load(open(sys.argv[1]))
 config = json.load(open(sys.argv[2]))
-assert core['id'] == 'velunori.core' and tuple(map(int, core['version'].split('.'))) >= (0, 4, 0), 'Core 0.4.0 or later is required'
+assert core['id'] == 'velunori.core' and tuple(map(int, core['version'].split('.'))) >= (0, 4, 1), 'Core 0.4.1 or later is required'
 assert config.get('bar', {}).get('id') == 'velunori.core', 'Activate Velunori core first'
 PY
 bash "$core_dir/scripts/prepare-dev-layout.sh"
@@ -50,7 +50,7 @@ echo 'Restarting shell to load the updated core API and Control Center.'
 omarchy restart shell
 ready=false
 for attempt in {1..30}; do
-  if omarchy-shell velunori status | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if tuple(map(int, d.get("coreVersion", "0.0.0").split("."))) >= (0,4,0) and any(w["id"] == "velunori.control-center" and w["visible"] and w["width"] > 0 for w in d["widgets"]) else 1)'; then ready=true; break; fi
+  if omarchy-shell velunori status | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if tuple(map(int, d.get("coreVersion", "0.0.0").split("."))) >= (0,4,1) and any(w["id"] == "velunori.control-center" and w["visible"] and w["width"] > 0 for w in d["widgets"]) else 1)'; then ready=true; break; fi
   sleep 0.25
 done
 if [[ $ready != true ]]; then

@@ -21,7 +21,7 @@ A separate Omarchy bar plugin sharing the Velunori core design kit.
 
 ## Local installation
 
-Requires sibling `../core` version 0.4.0+, active as the Omarchy bar, Python 3,
+Requires sibling `../core` version 0.4.1+, active as the Omarchy bar, Python 3,
 PulseAudio-compatible `pactl`, NetworkManager, Hyprland Lua configuration and
 Omarchy's installed helper commands. Developed against Omarchy 4.0.6-1.
 
@@ -83,5 +83,13 @@ styling. Audio and display controls do not open the old native device panels.
 
 ![Live magnetic alignment using fixture data](docs/canvas-arrange.png)
 
-The Network DNS action stays pinned below the scroll area. Its visual redesign
-is pending selection between the two proposed concepts.
+Network uses the selected **Pulse** design: large live transfer readings,
+a dual-channel graph with grid and scale, latest-probe ping/loss, interface
+transfer totals, and collapsible connection/DNS details. Apply DNS stays pinned
+below the scroll area. Wi-Fi connection management is pending hardware testing.
+
+The bar graph is highlighted only while Network is open. Other Control Center
+pages highlight only the gear. Composite widgets use core 0.4.1's zero-width
+host-indicator hint and paint their own complete target marks.
+
+![Pulse using fixture data](docs/pulse-preview.png)

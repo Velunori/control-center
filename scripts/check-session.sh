@@ -6,7 +6,7 @@ if [[ -f "$clock_check" ]]; then bash "$clock_check" "$@"; fi
 omarchy-shell velunori status | python3 -c '
 import json,sys
 s=json.load(sys.stdin)
-if tuple(map(int,s.get("coreVersion","0.0.0").split("."))) < (0,4,0):
+if tuple(map(int,s.get("coreVersion","0.0.0").split("."))) < (0,4,1):
  sys.exit("Loaded core is outdated. Run the Control Center installer, which restarts the shell.")
 legacy={"omarchy.audio","omarchy.network","omarchy.monitor","omarchy.power","omarchy.indicators"}
 if any(w.get("id") in legacy and w.get("visible") and w.get("width",0)>0 for w in s.get("widgets",[])):

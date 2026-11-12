@@ -86,10 +86,17 @@ ShellRoot {
         property real droppedY: 0
         onMoved: function(name, x, y, threshold) { drops++; droppedY = y; }
     }
+    BarControls { id: barWidget; width: 132; height: 40; backend: fake }
     MixerRow { id: mixer; width: 450; backend: fake; entry: fake.snapshot.audio.outputs[0] }
     Timer {
         interval: 200; running: true
         onTriggered: {
+            barWidget.currentPage = "overview"; barWidget.opened = true;
+            check(barWidget.controlsActive && !barWidget.networkActive, "opening Control Center does not highlight traffic");
+            barWidget.currentPage = "network";
+            check(!barWidget.controlsActive && barWidget.networkActive, "Network has an independent active target");
+            check(findItem(barWidget,"trafficButton").width === 96, "traffic highlight covers its complete click target");
+            barWidget.opened = false; check(!barWidget.networkActive && !barWidget.controlsActive, "closing clears both marks");
             mixer.setVolume(.75);
             check(fake.lastRequest.kind === "volume" && fake.lastRequest.target === "speakers", "inline mixer command");
             host.setDesktopToggle("dnd", true);
@@ -112,6 +119,10 @@ ShellRoot {
             content.navigate("network"); check(content.page === "network", "Canvas opens inline network");
             var apply = findItem(content, "networkApply");
             check(apply && apply.visible && apply.height >= 40 && apply.y + apply.height <= content.height + 1, "DNS action remains fully visible outside scroller");
+            findItem(content,"networkDetails").clicked();
+            findItem(content,"networkDNS").clicked();
+            check(apply.visible && apply.y + apply.height <= content.height + 1, "expanded Pulse details retain pinned action");
+            findItem(content,"networkDetails").clicked(); findItem(content,"networkDNS").clicked();
             content.navigate("appearance");
             content.navigate("overview"); check(appearanceClears === 1, "leaving appearance discards live preview");
             content.navigate("reminders"); check(content.page === "reminders", "reminder footer opens its own page");

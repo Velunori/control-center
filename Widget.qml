@@ -14,13 +14,19 @@ Item {
     property var settings: ({})
     readonly property var anchorWindow: root.QsWindow.window
     property bool opened: false
+    property string currentPage: "overview"
+    // This combined widget paints distinct marks for its two click targets.
+    readonly property real openPanelIndicatorWidth: 0
+    readonly property bool networkActive: barControls.networkActive
+    readonly property bool controlsActive: barControls.controlsActive
     property string initialPage: "overview"
     readonly property bool showTraffic: settings.showTraffic !== false
     implicitWidth: showTraffic ? 132 : 34
     implicitHeight: bar ? bar.barSize : 40
     V.Theme { id: designTokens; bar: root.bar }
-    Backend { id: centerBackend; active: root.opened; trafficEnabled: root.showTraffic && root.visible }
+    Backend { id: centerBackend; active: root.controlsActive; trafficEnabled: root.showTraffic && root.visible }
     function open() {
+        currentPage = initialPage;
         opened = true;
         if (bar) bar.requestPopout(root);
         var popup = panel.item;
@@ -31,28 +37,18 @@ Item {
         if (bar) { bar.releasePopout(root); if (bar.clearAppearancePreview) bar.clearAppearancePreview(); }
     }
     function closeForPopoutSwitch() { close(); }
-    function toggle(page) { initialPage = page || "overview"; if (opened) close(); else open(); }
-    WidgetButton {
-        id: graphButton
-        visible: root.showTraffic
-        x: 0; width: 96; height: root.height
-        bar: root.bar; labelVisible: false; hasVisualContent: true
-        tooltipText: "Download " + Model.rate(centerBackend.downloadRate) + " · Upload " + Model.rate(centerBackend.uploadRate)
-        onPressed: function(button) { if (button === Qt.LeftButton) root.toggle("network"); }
-        TrafficGraph { x: 3; y: 8; width: 42; height: parent.height - 16; samples: centerBackend.history; downloadColor: designTokens.accent }
-        Column {
-            x: 50; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-            Text { width: 44; elide: Text.ElideRight; text: "↓ " + Model.rate(centerBackend.downloadRate).replace("/s", ""); color: designTokens.accent; font.pixelSize: 9 }
-            Text { width: 44; elide: Text.ElideRight; text: "↑ " + Model.rate(centerBackend.uploadRate).replace("/s", ""); color: designTokens.secondaryAccent; font.pixelSize: 9 }
-        }
+    function toggle(page) {
+        var destination = page || "overview";
+        if (opened && currentPage === destination) { close(); return; }
+        if (opened && bar && bar.clearAppearancePreview) bar.clearAppearancePreview();
+        initialPage = destination;
+        open();
     }
-    WidgetButton {
-        x: root.showTraffic ? 98 : 0; width: 34; height: root.height
-        bar: root.bar; labelVisible: false; hasVisualContent: true; active: root.opened
-        tooltipText: "Velunori Control Center"
-        onPressed: function(button) { if (button === Qt.LeftButton) root.toggle("overview"); }
-        Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 10; color: root.opened ? "#37363f" : "transparent"; border.color: root.opened ? designTokens.accent : "transparent" }
-        Image { anchors.centerIn: parent; width: 16; height: 16; source: "../velunori.core/assets/settings.svg"; sourceSize: Qt.size(32, 32) }
+    BarControls {
+        id: barControls
+        anchors.fill: parent; bar: root.bar; backend: centerBackend; showTraffic: root.showTraffic
+        opened: root.opened; currentPage: root.currentPage
+        onRequested: function(page) { root.toggle(page); }
     }
     Loader { id: panel; active: !!root.bar; sourceComponent: popupComponent }
     Component {
@@ -68,7 +64,8 @@ Item {
                 Keys.onEscapePressed: root.close()
                 Content {
                     id: content; anchors.fill: parent
-                    backend: centerBackend; bar: root.bar; active: root.opened
+                    backend: centerBackend; bar: root.bar; active: root.controlsActive
+                    onPageChanged: root.currentPage = page
                     onCloseRequested: root.close()
                     preferredMonitor: root.anchorWindow && root.anchorWindow.screen ? root.anchorWindow.screen.name : ""
                 }
