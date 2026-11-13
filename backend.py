@@ -21,6 +21,22 @@ MANAGED = CONFIG / 'omarchy/velunori/control-center/displays.lua'
 MONITORS_CONFIG = CONFIG / 'hypr/monitors.lua'
 SETTINGS = STATE / 'displays.json'
 PENDING = STATE / 'pending.json'
+WORKSPACE_ENGINE = Path(os.environ.get('OMARCHY_PATH', '/usr/share/omarchy')) / 'default/hypr/monitor-workspaces.lua'
+WORKSPACE_BLOCKS = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state')) / 'omarchy/monitor-workspaces'
+
+
+def workspace_policy():
+    blocks = {}
+    if WORKSPACE_ENGINE.is_file():
+        try:
+            for line in WORKSPACE_BLOCKS.read_text().splitlines():
+                fields = line.split('\t')
+                if len(fields) >= 3 and fields[0].isdigit() and fields[1]:
+                    blocks[fields[1]] = int(fields[0])
+        except OSError:
+            pass
+        return {'mode': 'per-monitor', 'blocks': blocks}
+    return {'mode': 'global', 'blocks': {}}
 
 
 def run(argv, *, optional=False, stdin=None, timeout=8, discard_output=False):
@@ -172,7 +188,8 @@ def snapshot():
         reminders = pool.submit(reminders_snapshot)
         return {'audio': audio.result(), 'network': network.result(), 'monitors': monitors.result(),
                 'workspaces': command_json(['hyprctl', '-j', 'workspaces'], []),
-                'saved': read_json(SETTINGS, {'assignments': {}}), 'pending': read_json(PENDING), 'recording': recording_active(), 'reminders': reminders.result()}
+                'saved': read_json(SETTINGS, {'assignments': {}}), 'workspacePolicy': workspace_policy(),
+                'pending': read_json(PENDING), 'recording': recording_active(), 'reminders': reminders.result()}
 
 
 def finite(value, minimum, maximum):
@@ -223,11 +240,17 @@ def validate_layout(payload, connected):
         row['x'] -= min_x
         row['y'] -= min_y
     assignments = {}
-    for workspace, monitor in payload.get('assignments', {}).items():
-        if not re.fullmatch(r'[1-9][0-9]{0,2}', str(workspace)) or monitor not in {row['name'] for row in enabled}:
+    policy = workspace_policy()
+    for workspace, monitor in (payload.get('assignments', {}) if policy['mode'] == 'global' else {}).items():
+        if not re.fullmatch(r'[1-9][0-9]{0,2}', str(workspace)) or monitor not in names:
             raise ValueError('Assign workspaces only to enabled displays')
-        assignments[str(int(workspace))] = monitor
-    return {'monitors': clean, 'assignments': assignments}
+        if policy['mode'] == 'global' and monitor in {row['name'] for row in enabled}:
+            assignments[str(int(workspace))] = monitor
+    layout = {'monitors': clean, 'assignments': assignments, 'workspaceMode': policy['mode']}
+    if policy['mode'] == 'per-monitor':
+        previous = read_json(SETTINGS, {})
+        layout['legacyAssignments'] = previous.get('legacyAssignments', previous.get('assignments', {}))
+    return layout
 
 
 def lua_layout(layout):
@@ -238,7 +261,8 @@ def lua_layout(layout):
                 json.dumps(row['name']), json.dumps(row['mode']), json.dumps(f'{row["x"]}x{row["y"]}'), row['scale'], row['transform']))
         else:
             lines.append('hl.monitor({ output = %s, disabled = true })' % json.dumps(row['name']))
-    for workspace, monitor in sorted(layout.get('assignments', {}).items(), key=lambda pair: int(pair[0])):
+    assignments = {} if layout.get('workspaceMode') == 'per-monitor' else layout.get('assignments', {})
+    for workspace, monitor in sorted(assignments.items(), key=lambda pair: int(pair[0])):
         lines.append('hl.workspace_rule({ workspace = %s, monitor = %s })' % (json.dumps(workspace), json.dumps(monitor)))
     return '\n'.join(lines) + '\n'
 
@@ -250,6 +274,14 @@ def apply_runtime(layout):
     reply = run(['hyprctl', 'eval', lines])
     if reply and re.search(r'\b(error|invalid|failed)\b', reply, re.I):
         raise ValueError(reply)
+
+
+def workspace_move_command(workspace, monitor):
+    # hyprctl dispatch now accepts a Lua dispatcher expression, not legacy
+    # dispatcher + positional arguments. Encode selectors as Lua strings.
+    expression = 'hl.dsp.workspace.move({ workspace = %s, monitor = %s })' % (
+        json.dumps(str(workspace)), json.dumps(str(monitor)))
+    return ['hyprctl', 'dispatch', expression]
 
 
 def install_display_include():
@@ -329,7 +361,12 @@ def action(request):
             before = monitors_snapshot()
             layout = validate_layout(request, before)
             token = uuid.uuid4().hex
-            pending = {'token': token, 'before': before, 'layout': layout, 'expires': time.time() + 15}
+            enabled_names = [row['name'] for row in layout['monitors'] if row['enabled']]
+            confirmation_monitor = request.get('confirmationMonitor')
+            if confirmation_monitor not in enabled_names:
+                confirmation_monitor = enabled_names[0]
+            pending = {'token': token, 'before': before, 'layout': layout, 'expires': time.time() + 15,
+                       'confirmationMonitor': confirmation_monitor, 'ready': False}
             atomic_write(PENDING, json.dumps(pending))
             # Arm rollback BEFORE applying: recovery survives a killed UI or helper.
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'watchdog', token],
@@ -337,6 +374,8 @@ def action(request):
                              start_new_session=True, close_fds=True)
             try:
                 apply_runtime(layout)
+                pending['ready'] = True
+                atomic_write(PENDING, json.dumps(pending))
             except Exception:
                 revert_pending(token)
                 raise
@@ -355,6 +394,16 @@ def action(request):
             old_lua = MANAGED.read_text() if MANAGED.exists() else None
             old_settings = SETTINGS.read_text() if SETTINGS.exists() else None
             old_monitors = MONITORS_CONFIG.read_text()
+            previous_workspaces = command_json(['hyprctl', '-j', 'workspaces'], [])
+            moved_workspaces = []
+            # Also handle a shell/host change while a preview was pending.
+            # The 4.5 engine owns block membership and reconcile; never move
+            # its global IDs according to old 1-10 cross-monitor assignments.
+            if workspace_policy()['mode'] == 'per-monitor':
+                layout = pending['layout']
+                layout['legacyAssignments'] = layout.get('legacyAssignments', layout.get('assignments', {}))
+                layout['assignments'] = {}
+                layout['workspaceMode'] = 'per-monitor'
             try:
                 backup = install_display_include()
                 atomic_write(MANAGED, lua_layout(pending['layout']))
@@ -363,6 +412,13 @@ def action(request):
                 errors = run(['hyprctl', 'configerrors'])
                 if errors.strip().lower() not in ('', 'ok', 'no errors'):
                     raise ValueError(errors)
+                for workspace in previous_workspaces:
+                    destination = pending['layout'].get('assignments', {}).get(str(workspace.get('id')))
+                    if destination and destination != workspace.get('monitor'):
+                        reply = run(workspace_move_command(workspace['id'], destination))
+                        if reply and re.search(r'\b(error|invalid|failed)\b', reply, re.I):
+                            raise ValueError(reply)
+                        moved_workspaces.append(workspace)
             except Exception:
                 atomic_write(MONITORS_CONFIG, old_monitors)
                 if old_lua is None:
@@ -375,6 +431,8 @@ def action(request):
                     atomic_write(SETTINGS, old_settings)
                 run(['hyprctl', 'reload'], optional=True)
                 revert_pending(token)
+                for workspace in moved_workspaces:
+                    run(workspace_move_command(workspace['id'], workspace['monitor']), optional=True)
                 raise
             PENDING.unlink(missing_ok=True)
             return {'ok': True, 'configBackup': backup}

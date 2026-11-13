@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import math
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,6 +34,23 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(result['monitors'][0]['x'], 0)
         self.assertEqual(result['monitors'][1]['logicalWidth'], 1080)
         self.assertIn('hl.workspace_rule({ workspace = "2", monitor = "DP-2" })', backend.lua_layout(result))
+
+    def test_workspace_dispatch_is_executable_lua(self):
+        command = backend.workspace_move_command(3, 'DP-2')
+        self.assertEqual(command[:2], ['hyprctl', 'dispatch'])
+        # Reproduce hyprctl's Lua wrapper without accessing the compositor.
+        stub = """hl = { dsp = { workspace = { move = function(args)
+            assert(args.workspace == "3" and args.monitor == "DP-2")
+            return function() return true end
+        end } }, dispatch = function(dispatcher) return dispatcher() end }
+        """
+        subprocess.run(['lua', '-'], input=stub + 'assert(hl.dispatch(' + command[2] + '))', text=True, check=True, capture_output=True)
+
+    def test_disabled_monitor_assignments_become_automatic(self):
+        rows = [monitor(), monitor('DP-2', 1920, enabled=False)]
+        result = backend.validate_layout({'monitors': rows, 'assignments': {'1': 'DP-1', '2': 'DP-2'}}, self.monitors)
+        self.assertEqual(result['assignments'], {'1': 'DP-1'})
+        self.assertNotIn('workspace = "2"', backend.lua_layout(result))
 
     def test_bad_scale_assignment_and_injection_are_rejected(self):
         for payload in ({'monitors': [monitor(scale=1.7), monitor('DP-2', 1920)]},
@@ -85,6 +103,46 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(json.loads(backend.SETTINGS.read_text())['assignments'], {'1': 'DP-1'})
         self.assertIn('-- Velunori Control Center displays', backend.MONITORS_CONFIG.read_text())
         self.assertTrue(list(backend.MONITORS_CONFIG.parent.glob('monitors.lua.before-velunori-*')))
+
+    def test_confirmation_is_persisted_only_after_runtime_apply(self):
+        def applying(layout):
+            state = backend.read_json(backend.PENDING)
+            self.assertFalse(state['ready'])
+            self.assertEqual(state['confirmationMonitor'], 'DP-1')
+        self.apply.side_effect = applying
+        pending = self.preview()
+        self.assertTrue(pending['ready'])
+        self.assertTrue(backend.read_json(backend.PENDING)['ready'])
+
+    def test_confirmation_uses_a_surviving_monitor(self):
+        rows = [monitor(enabled=False), monitor('DP-2', 1920)]
+        result = backend.action({'kind': 'display-preview', 'monitors': rows, 'confirmationMonitor': 'DP-1'})
+        self.assertEqual(result['pending']['confirmationMonitor'], 'DP-2')
+
+    def test_keep_moves_existing_assigned_workspaces(self):
+        pending = self.preview()
+        with patch.object(backend, 'command_json', return_value=[{'id': 1, 'monitor': 'DP-2'}, {'id': 9, 'monitor': 'DP-2'}]), patch.object(backend, 'run', return_value='') as runner:
+            backend.action({'kind': 'display-keep', 'token': pending['token']})
+        runner.assert_any_call(['hyprctl', 'dispatch', 'hl.dsp.workspace.move({ workspace = "1", monitor = "DP-1" })'])
+        self.assertFalse(any('workspace = "9"' in call.args[0][-1] for call in runner.call_args_list))
+
+    def test_failed_workspace_move_restores_files_and_previous_destinations(self):
+        pending = self.preview()
+        # Two destinations: the first move succeeds, the second is rejected.
+        data = backend.read_json(backend.PENDING)
+        data['layout']['assignments']['2'] = 'DP-1'
+        backend.atomic_write(backend.PENDING, json.dumps(data))
+        def reply(argv, **kwargs):
+            if argv == ['hyprctl', 'dispatch', 'hl.dsp.workspace.move({ workspace = "2", monitor = "DP-1" })']:
+                return 'Error moving workspace'
+            return ''
+        with patch.object(backend, 'command_json', return_value=[{'id': 1, 'monitor': 'DP-2'}, {'id': 2, 'monitor': 'DP-2'}]), patch.object(backend, 'run', side_effect=reply) as runner:
+            with self.assertRaisesRegex(ValueError, 'Error moving'):
+                backend.action({'kind': 'display-keep', 'token': pending['token']})
+        runner.assert_any_call(['hyprctl', 'dispatch', 'hl.dsp.workspace.move({ workspace = "1", monitor = "DP-2" })'], optional=True)
+        self.assertFalse(backend.MANAGED.exists())
+        self.assertFalse(backend.SETTINGS.exists())
+        self.assertFalse(backend.PENDING.exists())
 
     def test_expired_preview_reverts_and_cannot_be_kept(self):
         pending = self.preview()

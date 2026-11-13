@@ -1,6 +1,7 @@
 //@ pragma OmarchyLoadPatch
 import Quickshell
 import QtQuick
+import Quickshell.Io
 import QtTest
 import Velunori.TestInput
 import "velunori.control-center"
@@ -11,6 +12,8 @@ ShellRoot {
     property bool uiDone: false
     property int appearanceClears: 0
     property bool rpcDone: false
+    property bool recoveryDone: false
+    property bool recoverySeen: false
     function check(value, message) { if (!value) failure += message + "; "; }
     function findItem(parent, name) {
         if (parent.objectName === name) return parent;
@@ -24,7 +27,7 @@ ShellRoot {
         return results;
     }
     function finish() {
-        if (!uiDone || !rpcDone) return;
+        if (!uiDone || !rpcDone || !recoveryDone) return;
         console.log(failure ? "CONTROL_CENTER_TEST_FAILED: " + failure : "CONTROL_CENTER_TEST_PASSED");
         if (!Quickshell.env("VELUNORI_PREVIEW_PATH")) Qt.quit();
         else {
@@ -35,6 +38,24 @@ ShellRoot {
                 if (diagram) { diagram.beginDrag("DP-2", {x: 100, y: 100}); diagram.updateDrag({x: 100, y: 100 - 350 * diagram.zoom}, false); }
             });
             capture.start();
+        }
+    }
+    // Simulate a transaction left by a previous shell process. The closed,
+    // inactive backend must discover it without a device snapshot or an RPC.
+    Process {
+        running: true
+        command: ["python3", "-c", "import os,json,time; from pathlib import Path; p=Path(os.environ['XDG_STATE_HOME'])/'velunori/control-center/pending.json'; p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(dict(token='recovery-fixture',ready=True,expires=time.time()+15,confirmationMonitor='DP-1'))); time.sleep(1.5); p.unlink(); time.sleep(0.7)"]
+        onExited: {
+            check(testRoot.recoverySeen, "inactive backend recovers persisted preview after shell restart");
+            check(transport.pendingLayout === null, "confirmation disappears when transaction file is removed");
+            testRoot.recoveryDone = true;
+            testRoot.finish();
+        }
+    }
+    Connections {
+        target: transport
+        function onPendingLayoutChanged() {
+            if (transport.pendingLayout && transport.pendingLayout.token === "recovery-fixture") testRoot.recoverySeen = true;
         }
     }
     Backend {
@@ -135,11 +156,33 @@ ShellRoot {
             check(previewAction.visible && footerPoint.y + previewAction.height <= content.height + 1, "display preview action is fully visible outside scroll area");
             check(findItem(content,"stageSettings").columns === 2, "Stage settings use two columns at desktop popup width");
             var controller = findItem(content,"displayEditor");
+            var savedSnapshot = fake.snapshot;
+            var previewRows = JSON.parse(JSON.stringify(savedSnapshot.monitors));
+            previewRows[0].mode = "1920x1080@60";
+            var emptySnapshot = JSON.parse(JSON.stringify(savedSnapshot));
+            emptySnapshot.monitors = [];
+            emptySnapshot.saved = {assignments:{}};
+            fake.snapshot = emptySnapshot;
+            previewRows.forEach(function(row) { delete row.modes; });
+            fake.pendingLayout = {token:"restored-preview",layout:{monitors:previewRows,assignments:{"4":"DP-2"}},before:savedSnapshot.monitors};
+            controller.reset();
+            check(controller.draft.length === 2 && controller.row && controller.assignments['4'] === "DP-2", "restored preview populates monitors and workspace assignments before any device snapshot");
+            check(controller.row.modes.length > 0, "restored preview retains supported device modes");
+            fake.snapshot = savedSnapshot;
+            check(controller.assignments['4'] === "DP-2", "snapshot arriving during preview does not overwrite transaction assignments");
+            fake.pendingLayout = null;
+            controller.reset();
             findItem(content,"displayTab_DP-2").clicked(); check(controller.selected === "DP-2", "Stage tabs select a monitor");
             findItem(content,"displayTab_DP-1").clicked();
             findItem(content,"stageWorkspaces").clicked(); check(controller.assignmentsOpen, "workspace summary expands in place");
             findItem(content,"workspaceDestination_3").activated(2);
             check(controller.assignments['3'] === "DP-2" && controller.dirty, "workspace destination edits remain in the preview draft");
+            controller.selected = "DP-2";
+            controller.edit("enabled", false);
+            check(!controller.assignments['2'] && !controller.assignments['3'] && controller.assignments['1'] === "DP-1", "disabling a monitor clears its hidden workspace assignments only");
+            check(findItem(content,"workspaceDestination_3").currentIndex === 0, "Automatic matches the submitted workspace destination");
+            controller.edit("enabled", true);
+            controller.selected = "DP-1";
             findItem(content,"stageWorkspaces").clicked();
             var resolutionControl=findItem(content,"displayResolution");
             var refreshControl=findItem(content,"displayRefreshRate");

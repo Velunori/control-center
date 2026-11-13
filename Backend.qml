@@ -20,6 +20,21 @@ Item {
     readonly property bool busy: actionProcess.running
     readonly property string helper: decodeURIComponent(Qt.resolvedUrl("backend.py").toString().replace(/^(file|qs):\/\//, ""))
     signal actionCompleted(var request, var result)
+    // Read the transaction independently of slow device snapshots, including
+    // when the panel is closed or the shell was recreated by a monitor change.
+    FileView {
+        id: pendingFile
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/velunori/control-center/pending.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { var value = JSON.parse(text()); root.pendingLayout = value.ready === false || value.expires <= Date.now() / 1000 ? null : value; }
+            catch (error) { root.pendingLayout = null; }
+        }
+        onLoadFailed: root.pendingLayout = null
+    }
+    Timer { interval: 250; running: true; repeat: true; triggeredOnStart: true; onTriggered: pendingFile.reload() }
     function refresh() { if (active && !snapshotProcess.running && !actionProcess.running) snapshotProcess.running = true; }
     function acceptNetwork(sample) {
         if (previousSample && sample.iface === previousSample.iface && sample.time > previousSample.time) {
@@ -62,7 +77,7 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (actionProcess.running || snapshotProcess.revision !== root.revision) return;
-                try { let result = JSON.parse(text); if (result.audio) { root.snapshot = result; root.pendingLayout = result.pending || null; } }
+                try { let result = JSON.parse(text); if (result.audio) { root.snapshot = result; } }
                 catch (error) { root.errorText = "Could not refresh device information."; }
             }
         }
@@ -87,8 +102,7 @@ Item {
             if (response.pending) root.pendingLayout = response.pending;
             if (request.kind === "display-keep" || request.kind === "display-revert") root.pendingLayout = null;
             root.actionCompleted(request, response);
-            root.drain();
-            if (!running) root.refresh();
+            Qt.callLater(function() { root.drain(); root.refresh(); });
         }
     }
 }

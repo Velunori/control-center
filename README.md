@@ -13,11 +13,11 @@
 - **Modes**: night light, quiet (do not disturb) and stay awake as switches.
 - **Capture**: start and stop screen recording, with or without desktop audio.
 - **Reminders**: set one in two rows, see the upcoming ones and remove any of them. The list is Omarchy's own, so reminders set elsewhere appear too.
-- **Appearance**: the Velunori layout and accent editor with live preview.
+- **Appearance**: the Velunori layout and accent editor with live preview. With the standalone Velunori theme active, Apply also updates Chromium’s accent; synchronization errors appear in the editor.
 
 ## Requirements
 
-- [Velunori core](https://github.com/velunori/core) 0.4.1 or later, active as the bar.
+- [Velunori core](https://github.com/velunori/core) 0.4.3 or later, active as the bar.
 - Python 3, `pactl` (PulseAudio or PipeWire), NetworkManager, Hyprland with Lua configuration, and Omarchy's helper commands. Developed against **Omarchy 4.0.6-1**.
 
 ## Install
@@ -30,9 +30,9 @@ The installer links this checkout, backs up `shell.json`, enables the widget, re
 
 ## Display changes
 
-Preview applies monitor settings temporarily. A detached helper restores the previous layout after 15 seconds unless you press Keep, even if the panel or the shell closes. At least one output must stay active; overlapping screens and invalid scales are rejected.
+Preview applies monitor settings temporarily. A detached helper restores the previous layout after 15 seconds unless you press Keep, even if the panel or the shell closes. The confirmation is recovered from the pending transaction on one surviving monitor, including after the shell restarts. At least one output must stay active; overlapping screens and invalid scales are rejected.
 
-Keep writes `~/.config/omarchy/velunori/control-center/displays.lua` and adds an include at the end of `~/.config/hypr/monitors.lua`. The first Keep backs up the original monitor file next to it. If reloading reports an error, the previous files and layout are restored. Workspace destinations are rules for where a workspace appears after a reload or when it is created; workspaces that already exist are not moved. Slots 1 to 10 are available.
+Keep writes `~/.config/omarchy/velunori/control-center/displays.lua` and adds an include at the end of `~/.config/hypr/monitors.lua`. The first Keep backs up the original monitor file next to it. If reloading reports an error, the previous files and layout are restored. Workspace destinations persist as rules and Keep also moves existing assigned workspaces to their chosen monitors. Disabling a monitor clears its workspace assignments to Automatic, so hidden assignments cannot block saving. Slots 1 to 10 are available.
 
 ## Screens
 
@@ -77,6 +77,7 @@ Velunori is a set of independent plugins for the [Omarchy](https://omarchy.org) 
 | [menu](https://github.com/velunori/menu) | The Omarchy command menu as a two-pane panel |
 | [update](https://github.com/velunori/update) | A window for `omarchy update` with release notes and live progress |
 | [weather](https://github.com/velunori/weather) | Weather in the bar with a forecast panel |
+| [lockscreen](https://github.com/velunori/lockscreen) | Serene lock screen using Omarchy's session lock and authentication |
 
 ## License
 

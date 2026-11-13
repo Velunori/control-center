@@ -26,6 +26,20 @@ Item {
     implicitHeight: bar ? bar.barSize : 40
     V.Theme { id: designTokens; bar: root.bar }
     Backend { id: centerBackend; active: root.controlsActive; trafficEnabled: root.showTraffic && root.visible }
+    // Recover the confirmation from persisted transaction state after output
+    // recreation or a shell restart. Only its surviving target monitor opens.
+    Timer {
+        interval: 650; running: !!centerBackend.pendingLayout; repeat: true
+        onTriggered: {
+            var pending = centerBackend.pendingLayout;
+            var screen = root.anchorWindow ? root.anchorWindow.screen : null;
+            if (!pending || !screen || screen.name !== pending.confirmationMonitor) return;
+            if (!root.opened || root.currentPage !== "displays" || (root.bar && root.bar.activePopout !== root)) {
+                root.initialPage = "displays";
+                root.open();
+            }
+        }
+    }
     function open() {
         currentPage = initialPage;
         opened = true;

@@ -129,6 +129,7 @@ Item {
                 NetworkPage { id: networkPage; visible: root.page === "network"; width: parent.width; backend: root.backend; accent: designTokens.accent }
                 V.AppearanceEditor {
                     id: editor
+                    syncError: root.bar ? root.bar.appearanceSyncError || "" : ""
                     visible: root.page === "appearance"; width: parent.width
                     onPreviewRequested: function(value) { if (root.bar && root.bar.previewAppearance) root.bar.previewAppearance(value); }
                     onApplyRequested: function(value) {
