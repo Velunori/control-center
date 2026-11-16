@@ -21,6 +21,9 @@ def monitor(name='DP-1', x=0, **updates):
 
 class LayoutTests(unittest.TestCase):
     def setUp(self):
+        policy = patch.object(backend, 'workspace_policy', return_value={'mode': 'global', 'blocks': {}})
+        policy.start()
+        self.addCleanup(policy.stop)
         self.monitors = [monitor(), monitor('DP-2', 1920)]
 
     def test_overlap_disabled_and_disconnect_are_rejected(self):
@@ -71,6 +74,9 @@ class TransactionTests(unittest.TestCase):
         for item in self.patchers:
             item.start()
         backend.atomic_write(backend.MONITORS_CONFIG, '-- existing monitor configuration\n')
+        policy = patch.object(backend, 'workspace_policy', return_value={'mode': 'global', 'blocks': {}})
+        policy.start()
+        self.addCleanup(policy.stop)
         self.monitors = [monitor(), monitor('DP-2', 1920)]
         self.snapshot = patch.object(backend, 'monitors_snapshot', return_value=self.monitors)
         self.snapshot.start()
@@ -103,6 +109,28 @@ class TransactionTests(unittest.TestCase):
         self.assertEqual(json.loads(backend.SETTINGS.read_text())['assignments'], {'1': 'DP-1'})
         self.assertIn('-- Velunori Control Center displays', backend.MONITORS_CONFIG.read_text())
         self.assertTrue(list(backend.MONITORS_CONFIG.parent.glob('monitors.lua.before-velunori-*')))
+
+    def test_per_monitor_keep_preserves_legacy_without_moving_workspaces(self):
+        backend.atomic_write(backend.SETTINGS, json.dumps({'assignments': {'1': 'DP-1'}}))
+        with patch.object(backend, 'workspace_policy', return_value={'mode': 'per-monitor', 'blocks': {'DP-1': 0}}):
+            pending = self.preview()
+            with patch.object(backend, 'command_json', return_value=[{'id': 1, 'monitor': 'DP-2'}]), patch.object(backend, 'run', return_value='') as runner:
+                backend.action({'kind': 'display-keep', 'token': pending['token']})
+        saved = json.loads(backend.SETTINGS.read_text())
+        self.assertEqual(saved['assignments'], {})
+        self.assertEqual(saved['legacyAssignments'], {'1': 'DP-1'})
+        self.assertEqual(saved['workspaceMode'], 'per-monitor')
+        self.assertNotIn('hl.workspace_rule', backend.MANAGED.read_text())
+        self.assertFalse(any(call.args[0][:2] == ['hyprctl', 'dispatch'] for call in runner.call_args_list))
+
+    def test_pinned_shortcuts_persist_only_after_keep(self):
+        with patch.object(backend, 'workspace_policy', return_value={'mode':'per-monitor'}):
+            pending = backend.action({'kind':'display-preview', 'monitors': self.monitors, 'workspaceShortcutMode':'pinned', 'workspaceShortcutTargets':{'1':'DP-2'}})['pending']
+            self.assertFalse(backend.MANAGED.exists())
+            with patch.object(backend, 'run', return_value=''):
+                backend.action({'kind':'display-keep', 'token':pending['token']})
+        self.assertEqual(json.loads(backend.SETTINGS.read_text())['workspaceShortcutTargets'], {'1':'DP-2'})
+        self.assertIn('SUPER + code:10', backend.MANAGED.read_text())
 
     def test_confirmation_is_persisted_only_after_runtime_apply(self):
         def applying(layout):
@@ -253,6 +281,38 @@ class ReminderRemovalTests(unittest.TestCase):
             with patch.object(backend, 'run') as run, self.assertRaises(ValueError):
                 backend.action({'kind': 'reminder-remove', 'target': unit})
             run.assert_not_called()
+
+
+class WorkspacePolicyTests(unittest.TestCase):
+    def test_policy_reads_only_fixture_engine_and_blocks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(backend, 'WORKSPACE_ENGINE', root / 'engine.lua'), patch.object(backend, 'WORKSPACE_BLOCKS', root / 'blocks'):
+                self.assertEqual(backend.workspace_policy(), {'mode': 'global', 'blocks': {}})
+                (root / 'engine.lua').touch()
+                (root / 'blocks').write_text('0\tDP-1\tDisplay one\n1\tDP-2\tDisplay two\ninvalid\n')
+                self.assertEqual(backend.workspace_policy(), {'mode': 'per-monitor', 'blocks': {'DP-1': 0, 'DP-2': 1}})
+
+
+class WorkspaceFocusTests(unittest.TestCase):
+    def test_monitor_local_focus_uses_host_dispatch(self):
+        with patch.object(backend, 'workspace_policy', return_value={'mode': 'per-monitor'}), patch.object(backend, 'monitors_snapshot', return_value=[monitor('DP-2')]), patch.object(backend, 'run', return_value='ok') as runner:
+            self.assertTrue(backend.action({'kind': 'workspace-focus', 'monitor': 'DP-2', 'slot': 3})['ok'])
+            runner.assert_called_once_with(['hyprctl', 'dispatch', 'o.workspaces.focus(3, "DP-2")'])
+
+    def test_invalid_slot_output_or_host_never_dispatches(self):
+        with patch.object(backend, 'workspace_policy', return_value={'mode': 'per-monitor'}), patch.object(backend, 'monitors_snapshot', return_value=[monitor(), monitor('DP-2', enabled=False)]), patch.object(backend, 'run') as runner:
+            for slot, output in [(0, 'DP-1'), (11, 'DP-1'), (True, 'DP-1'), ('1', 'DP-1'), (1, 'MISSING'), (1, 'DP-2'), (1, 'DP-1") malicious')]:
+                with self.assertRaises(ValueError):
+                    backend.action({'kind': 'workspace-focus', 'monitor': output, 'slot': slot})
+            runner.assert_not_called()
+            with patch.object(backend, 'workspace_policy', return_value={'mode': 'global'}), self.assertRaises(ValueError):
+                backend.action({'kind': 'workspace-focus', 'monitor': 'DP-1', 'slot': 1})
+
+    def test_host_rejection_is_reported(self):
+        with patch.object(backend, 'workspace_policy', return_value={'mode': 'per-monitor'}), patch.object(backend, 'monitors_snapshot', return_value=[monitor()]), patch.object(backend, 'run', return_value='Error: monitor disappeared'):
+            with self.assertRaisesRegex(ValueError, 'monitor disappeared'):
+                backend.action({'kind': 'workspace-focus', 'monitor': 'DP-1', 'slot': 1})
 
 
 if __name__ == '__main__':

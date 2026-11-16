@@ -5,11 +5,38 @@
   "version": "0.4.0",
   "author": "Velunori",
   "description": "Unified audio mixer, network graphs, display layout and workspace manager.",
-  "kinds": ["bar-widget"],
-  "entryPoints": {"barWidget": "Widget.qml"},
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
   "barWidget": {
-    "displayName": "Control Center", "category": "System", "allowMultiple": false, "defaultSection": "right",
-    "defaults": {"showTraffic": true},
-    "schema": [{"key": "showTraffic", "type": "boolean", "label": "Show upload/download graph"}]
+    "displayName": "Control Center",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "showTraffic": true
+    },
+    "schema": [
+      {
+        "key": "showTraffic",
+        "type": "boolean",
+        "label": "Show upload/download graph"
+      }
+    ]
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.indicators"
+  },
+  "velunori": {
+    "dependencies": {
+      "velunori.lib": {
+        "apiVersion": 1,
+        "minimumVersion": "1.0.0",
+        "maximumExclusive": "2.0.0"
+      }
+    }
   }
 }

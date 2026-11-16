@@ -1,6 +1,7 @@
 //@ pragma OmarchyLoadPatch
 import Quickshell
 import QtQuick
+import qs.Commons
 import Quickshell.Io
 import QtTest
 import Velunori.TestInput
@@ -32,7 +33,15 @@ ShellRoot {
         if (!Quickshell.env("VELUNORI_PREVIEW_PATH")) Qt.quit();
         else {
             content.page = Quickshell.env("VELUNORI_PREVIEW_PAGE") || "overview";
-            if (content.page === "displays") findItem(content, "displayEditor").reset();
+            if (content.page === "displays") {
+                if (Quickshell.env("VELUNORI_PREVIEW_SHORTCUTS")) {
+                    var example = JSON.parse(JSON.stringify(fake.snapshot));
+                    example.workspacePolicy = {mode:"per-monitor",blocks:{"DP-1":0,"DP-2":1}};
+                    example.saved = {workspaceShortcutMode:"pinned",workspaceShortcutTargets:{"1":"DP-1","2":"DP-2"}};
+                    fake.snapshot = example;
+                }
+                findItem(content, "displayEditor").reset();
+            }
             if (Quickshell.env("VELUNORI_PREVIEW_DRAG")) Qt.callLater(function() {
                 var diagram = findItem(content, "displayArrangement");
                 if (diagram) { diagram.beginDrag("DP-2", {x: 100, y: 100}); diagram.updateDrag({x: 100, y: 100 - 350 * diagram.zoom}, false); }
@@ -78,6 +87,7 @@ ShellRoot {
         function applyAppearance(value) { return true; }
         function clearAppearancePreview() { testRoot.appearanceClears++; }
     }
+    QtObject { id: stockBar }
     QtObject {
         id: fake
         property bool busy: false
@@ -127,6 +137,8 @@ ShellRoot {
             check(barWidget.controlsActive && !barWidget.networkActive, "opening Control Center does not highlight traffic");
             barWidget.currentPage = "network";
             check(!barWidget.controlsActive && barWidget.networkActive, "Network has an independent active target");
+            var gear = findItem(barWidget, "controlCenterGlyph");
+            check(gear && gear.text === "\uf013" && gear.paintedSize === Style.bar.iconSize, "settings uses a native optical glyph at system size");
             var underline = findItem(barWidget,"trafficUnderline");
             check(underline.visible && underline.height === 2 && underline.width === 90, "Network uses a full-width underline instead of an outline");
             barWidget.opened = false; check(!barWidget.networkActive && !barWidget.controlsActive, "closing clears both marks");
@@ -188,6 +200,19 @@ ShellRoot {
             var refreshControl=findItem(content,"displayRefreshRate");
             resolutionControl.activated(1);
             check(resolutionControl.displayText === "1920x1080" && refreshControl.displayText === "60 Hz", "resolution change selects a supported refresh rate");
+            var legacySnapshot = fake.snapshot;
+            var localSnapshot = JSON.parse(JSON.stringify(fake.snapshot));
+            localSnapshot.workspacePolicy = {mode:"per-monitor", blocks:{"DP-1":0,"DP-2":1}};
+            fake.snapshot = localSnapshot; controller.reset();
+            check(controller.shortcutMode === "local", "native workspace shortcuts are the default");
+            findItem(content,"workspaceShortcutMode").activated(1);
+            findItem(content,"workspaceShortcutTarget_1").activated(2);
+            check(controller.shortcutMode === "pinned" && controller.shortcutTargets["1"] === "DP-2", "shortcut monitor selection edits the draft");
+            controller.previewLayout();
+            check(fake.lastRequest.workspaceShortcutTargets["1"] === "DP-2" && fake.lastRequest.workspaceShortcutMode === "pinned", "preview submits shortcut mode and targets");
+            findItem(content,"workspaceShortcutMode").activated(0);
+            check(controller.shortcutMode === "local" && controller.shortcutTargets["1"] === "DP-2", "return to local keeps previous choices");
+            fake.snapshot = legacySnapshot; controller.reset();
             content.navigate("network"); check(content.page === "network", "Canvas opens inline network");
             var apply = findItem(content, "networkApply");
             check(apply && apply.visible && apply.height >= 40 && apply.y + apply.height <= content.height + 1, "DNS action remains fully visible outside scroller");
@@ -197,6 +222,10 @@ ShellRoot {
             findItem(content,"networkDetails").clicked(); findItem(content,"networkDNS").clicked();
             content.navigate("appearance");
             content.navigate("overview"); check(appearanceClears === 1, "leaving appearance discards live preview");
+            content.bar = stockBar;
+            check(!content.hasBarAppearance && !content.destinations.some(function(item) { return item.id === "appearance"; }), "stock bar hides only bar-specific appearance controls");
+            check(content.destinations.some(function(item) { return item.id === "audio"; }), "stock bar retains system controls");
+            content.bar = host;
             content.navigate("reminders"); check(content.page === "reminders", "reminder footer opens its own page");
             var removeReminder = findItem(content, "removeReminder");
             check(findItems(content, "upcomingReminder").length === 1 && removeReminder && removeReminder.visible && removeReminder.width >= 60, "upcoming reminder has a visible remove action");
@@ -250,7 +279,15 @@ ShellRoot {
     }
     Timer {
         id: capture; interval: 150
-        onTriggered: surface.grabToImage(function(result) { result.saveToFile(Quickshell.env("VELUNORI_PREVIEW_PATH")); Qt.quit(); })
+        onTriggered: {
+            if (Quickshell.env("VELUNORI_PREVIEW_SHORTCUTS")) {
+                var scroll = findItem(content, "controlCenterScroll");
+                var choice = findItem(content, "workspaceShortcutMode");
+                var point = choice.mapToItem(scroll.contentItem, 0, 0);
+                scroll.contentY = Math.max(0, Math.min(point.y - 42, scroll.contentHeight - scroll.height));
+            }
+            surface.grabToImage(function(result) { result.saveToFile(Quickshell.env("VELUNORI_PREVIEW_PATH")); Qt.quit(); });
+        }
     }
     Timer { interval: 5000; running: true; onTriggered: { console.log("CONTROL_CENTER_TEST_FAILED: transport timeout"); Qt.quit(); } }
 }

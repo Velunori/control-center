@@ -157,7 +157,8 @@ def monitors_snapshot():
                          'width': width, 'height': height, 'mode': mode,
                          'modes': [m.removesuffix('Hz') for m in row.get('availableModes', [])],
                          'scale': row.get('scale', 1) or 1, 'transform': row.get('transform', 0),
-                         'x': row.get('x', 0), 'y': row.get('y', 0), 'enabled': not row.get('disabled', False)})
+                         'x': row.get('x', 0), 'y': row.get('y', 0), 'enabled': not row.get('disabled', False),
+                         'activeWorkspace': row.get('activeWorkspace', {}).get('id', 0)})
     return monitors
 
 
@@ -247,6 +248,27 @@ def validate_layout(payload, connected):
         if policy['mode'] == 'global' and monitor in {row['name'] for row in enabled}:
             assignments[str(int(workspace))] = monitor
     layout = {'monitors': clean, 'assignments': assignments, 'workspaceMode': policy['mode']}
+    shortcut_mode = payload.get('workspaceShortcutMode', 'local')
+    if shortcut_mode not in ('local', 'pinned'):
+        raise ValueError('Choose local or pinned workspace shortcuts')
+    if shortcut_mode == 'pinned' and policy['mode'] != 'per-monitor':
+        raise ValueError('Pinned shortcuts require monitor-local workspaces')
+    targets = payload.get('workspaceShortcutTargets', {})
+    if not isinstance(targets, dict) or len(targets) > 10:
+        raise ValueError('Invalid workspace shortcut targets')
+    previous = read_json(SETTINGS, {})
+    known_targets = previous.get('workspaceShortcutTargets', {})
+    descriptions = previous.get('workspaceShortcutDescriptions', {}).copy()
+    connected_by_name = {row['name']: row for row in connected}
+    for slot, output in targets.items():
+        if not re.fullmatch(r'(?:[1-9]|10)', str(slot)) or not isinstance(output, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]+', output):
+            raise ValueError('Invalid workspace shortcut target')
+        if output not in names and known_targets.get(slot) != output:
+            raise ValueError('Choose a connected display for a new shortcut')
+        if output in connected_by_name:
+            descriptions[output] = str(connected_by_name[output].get('description', ''))[:1024]
+    layout.update(workspaceShortcutMode=shortcut_mode, workspaceShortcutTargets=dict(targets),
+                  workspaceShortcutDescriptions={name: descriptions.get(name, '') for name in set(targets.values())})
     if policy['mode'] == 'per-monitor':
         previous = read_json(SETTINGS, {})
         layout['legacyAssignments'] = previous.get('legacyAssignments', previous.get('assignments', {}))
@@ -264,7 +286,26 @@ def lua_layout(layout):
     assignments = {} if layout.get('workspaceMode') == 'per-monitor' else layout.get('assignments', {})
     for workspace, monitor in sorted(assignments.items(), key=lambda pair: int(pair[0])):
         lines.append('hl.workspace_rule({ workspace = %s, monitor = %s })' % (json.dumps(workspace), json.dumps(monitor)))
+    if layout.get('workspaceMode') == 'per-monitor' and layout.get('workspaceShortcutMode') == 'pinned':
+        lines.extend(workspace_shortcut_lua(layout))
     return '\n'.join(lines) + '\n'
+
+
+def workspace_shortcut_lua(layout):
+    # Only keyboard destinations change; the host retains workspace ownership,
+    # numbering, hotplug reconciliation and window-moving shortcuts.
+    lines = ['do', '  local function destination(name, description)',
+             '    for _, monitor in ipairs(hl.get_monitors()) do',
+             '      if not monitor.disabled and ((description ~= "" and monitor.description == description) or (description == "" and monitor.name == name)) then return monitor.name end',
+             '    end', '    return nil', '  end']
+    for slot, name in sorted(layout.get('workspaceShortcutTargets', {}).items(), key=lambda item: int(item[0])):
+        description = layout.get('workspaceShortcutDescriptions', {}).get(name, '')
+        quote = lambda text: json.dumps(text, ensure_ascii=False)
+        lines.append('  o.rebind(%s, %s, function()' % (quote('SUPER + code:' + str(int(slot) + 9)), quote('Workspace ' + slot + ' on ' + name)))
+        lines.append('    return o.workspaces.focus(%d, destination(%s, %s))()' % (int(slot), quote(name), quote(description)))
+        lines.append('  end)')
+    lines.append('end')
+    return lines
 
 
 def apply_runtime(layout):
@@ -310,7 +351,21 @@ def revert_pending(token):
 
 def action(request):
     kind = request.get('kind')
-    if kind in ('volume', 'mute', 'default-output', 'default-input'):
+    if kind == 'workspace-focus':
+        monitor = request.get('monitor')
+        slot = request.get('slot')
+        if workspace_policy()['mode'] != 'per-monitor':
+            raise ValueError('Monitor-local workspaces are unavailable')
+        if type(slot) is not int or not 1 <= slot <= 10:
+            raise ValueError('Choose a workspace from 1 to 10')
+        if not any(row['name'] == monitor and row['enabled'] for row in monitors_snapshot()):
+            raise ValueError('Choose a connected, enabled display')
+        expression = 'o.workspaces.focus(%d, %s)' % (slot, json.dumps(monitor))
+        reply = run(['hyprctl', 'dispatch', expression])
+        if reply and re.search(r'\b(error|invalid|failed)\b', reply, re.I):
+            raise ValueError(reply)
+        return {'ok': True}
+    elif kind in ('volume', 'mute', 'default-output', 'default-input'):
         category = request.get('category', 'output')
         if category not in ('output', 'input', 'stream'):
             raise ValueError('Unknown audio category')

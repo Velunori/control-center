@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import "../../velunori.core/kit" as V
+import "../../lib/kit" as V
 import "../Model.js" as Model
 
 V.Surface {

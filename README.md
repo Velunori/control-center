@@ -6,6 +6,10 @@
 
 ## Features
 
+- Bar icons and icon-only slots follow Omarchy’s active `Style.bar` sizes, including theme/font changes.
+
+- On Omarchy 4.5, monitor-local workspace buttons focus slots 1–10 through the host API, indicate active/occupied slots and preserve the host’s monitor ownership.
+
 - **Overview** with Sound, Modes, Displays, Network and Capture; each opens its detail page in the same panel, with Back to return.
 - **Sound**: output volume, an output picker, and a mixer with every output, microphone and application. Labels use monitor and connector names where available.
 - **Displays**: drag monitors with magnetic alignment and guides (hold Alt to move freely), then set resolution, refresh rate, scale, rotation, brightness and where workspaces go. Changes are previewed for 15 seconds and revert unless you keep them.
@@ -13,20 +17,30 @@
 - **Modes**: night light, quiet (do not disturb) and stay awake as switches.
 - **Capture**: start and stop screen recording, with or without desktop audio.
 - **Reminders**: set one in two rows, see the upcoming ones and remove any of them. The list is Omarchy's own, so reminders set elsewhere appear too.
-- **Appearance**: the Velunori layout and accent editor with live preview. With the standalone Velunori theme active, Apply also updates Chromium’s accent; synchronization errors appear in the editor.
+- **Appearance**: the Floating Bars layout and accent editor with live preview when that bar is active. With the standalone Velunori theme active, Apply also updates Chromium’s accent; synchronization errors appear in the editor.
+
+### Workspace shortcut choices (Omarchy 4.5)
+
+Under Displays, choose **Current monitor** (default) or **Choose monitors for shortcuts**. The latter lets each `Super + number` open that numbered local workspace on a selected monitor. `0` means workspace 10. Unassigned numbers keep the native current-monitor behavior. Existing choices are retained when switching back to Current monitor.
+
+Changes apply only after **Preview → Keep**, through the same backed-up display transaction. Preview does not change keyboard bindings; Revert/timeout leaves them unchanged. A failed Keep restores the previous generated configuration and settings. Personal bindings loaded later in `hypr/bindings.lua` can override these shortcuts.
+
+Targets use the monitor description when available, so reconnecting through a different connector still selects the same display. Disconnected/disabled targets fall back to the current monitor until available again. Shortcut pinning leaves host files and workspace block records untouched and adds no global workspace rules. Saving a 4.5 layout still archives and clears obsolete cross-display assignments as documented above. `Super + Shift + number` and its silent variant retain Omarchy’s current-monitor behavior. This option pins keyboard destinations, not global workspace ownership.
 
 ## Requirements
 
-- [Velunori core](https://github.com/velunori/core) 0.4.3 or later, active as the bar.
+- [Velunori Library](https://github.com/Velunori/lib) API 1 (version 1.x), installed in the real sibling `lib/` directory. Works with the stock Omarchy bar; Floating Bars is optional. Developed against **Omarchy 4.0.6-1**.
 - Python 3, `pactl` (PulseAudio or PipeWire), NetworkManager, Hyprland with Lua configuration, and Omarchy's helper commands. Developed against **Omarchy 4.0.6-1**.
 
 ## Install
 
+Install the shared library first, then run from this repository directory:
+
 ```bash
-bash ~/dev/Velunori/control-center/scripts/install-local.sh
+bash scripts/install-local.sh
 ```
 
-The installer links this checkout, backs up `shell.json`, enables the widget, restarts the shell and confirms the widget is visible. Only then does it remove the built-in network, audio, monitor, power and indicator widgets it replaces. Everything else stays in order, and a failed installation restores the backup. Set `showTraffic` to `false` on the widget to hide the graph and keep the button.
+The installer links this checkout, backs up `shell.json`, enables the widget, restarts the shell and confirms the plugin is enabled. Its migration replaces the built-in network, audio, monitor, power and indicator widgets, while preserving the selected bar. Everything else stays in order, and a failed installation restores the backup. Set `showTraffic` to `false` on the widget to hide the graph and keep the button.
 
 ## Display changes
 
@@ -70,7 +84,7 @@ Velunori is a set of independent plugins for the [Omarchy](https://omarchy.org) 
 
 | Plugin | What it is |
 | --- | --- |
-| [core](https://github.com/velunori/core) | The Island and Orbit bars, the appearance settings and the shared design kit |
+| [bar](https://github.com/Velunori/bar) | The Island and Orbit bars, the appearance settings and the shared design kit |
 | [clock](https://github.com/velunori/clock) | Clock in the bar with a month calendar |
 | **control-center** (this repository) | Sound, displays, network, capture and reminders in one panel |
 | [notifications](https://github.com/velunori/notifications) | Notification cards and a session history |

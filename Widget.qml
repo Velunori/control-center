@@ -1,9 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.Commons
 import Quickshell
 import Quickshell.Io
 import qs.Ui
-import "../velunori.core/kit" as V
+import "../lib/kit" as V
 import "components"
 import "Model.js" as Model
 
@@ -22,7 +23,7 @@ Item {
     readonly property bool controlsActive: barControls.controlsActive
     property string initialPage: "overview"
     readonly property bool showTraffic: settings.showTraffic !== false
-    implicitWidth: showTraffic ? 132 : 34
+    implicitWidth: (showTraffic ? 98 : 0) + Style.bar.iconSlot
     implicitHeight: bar ? bar.barSize : 40
     V.Theme { id: designTokens; bar: root.bar }
     Backend { id: centerBackend; active: root.controlsActive; trafficEnabled: root.showTraffic && root.visible }

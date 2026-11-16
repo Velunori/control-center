@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import "../../velunori.core/kit" as V
+import "../../lib/kit" as V
 
 V.Surface {
     id: root

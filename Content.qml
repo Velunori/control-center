@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../velunori.core/kit" as V
+import "../lib/kit" as V
 import "components"
 
 Item {
@@ -14,6 +14,7 @@ Item {
     property string page: "overview"
     property int secondsLeft: 0
     property var scrollDiagnostics: ({events: 0})
+    readonly property bool hasBarAppearance: !!bar && typeof bar.applyAppearance === "function"
     readonly property var destinations: [
         {id: "audio", title: "Audio", subtitle: "Devices, inputs and application mixer", icon: "sound"},
         {id: "displays", title: "Displays", subtitle: "Arrange screens and workspace destinations", icon: "display"},
@@ -21,7 +22,7 @@ Item {
         {id: "appearance", title: "Appearance", subtitle: "Layout previews, accent and motion", icon: "appearance"},
         {id: "capture", title: "Capture", subtitle: "Record your desktop", icon: "capture"},
         {id: "reminders", title: "Reminders", subtitle: "Schedule a reminder", icon: "bell"}
-    ]
+    ].filter(function(item) { return item.id !== "appearance" || root.hasBarAppearance; })
     readonly property string pageTitle: page === "controls" ? "All controls" : ((destinations.find(function(item) { return item.id === root.page; }) || {}).title || "Control Center")
     implicitHeight: Math.min(page === "overview" ? 610 : 680, header.implicitHeight + (navigation.visible ? navigation.implicitHeight + 12 : 0) + pages.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 12 : 0) + (displayActions.visible ? displayActions.implicitHeight + 12 : 0) + (networkAction.visible ? networkAction.implicitHeight + 12 : 0) + (confirmation.visible ? confirmation.implicitHeight + 12 : 0) + 24)
     signal closeRequested()
@@ -134,7 +135,7 @@ Item {
                     onPreviewRequested: function(value) { if (root.bar && root.bar.previewAppearance) root.bar.previewAppearance(value); }
                     onApplyRequested: function(value) {
                         if (root.bar && root.bar.applyAppearance && root.bar.applyAppearance(value)) errorText = "";
-                        else errorText = "Appearance changes require an active Velunori core.";
+                        else errorText = "Floating Bars appearance is unavailable with the current bar.";
                     }
                     onCancelRequested: { if (root.bar && root.bar.clearAppearancePreview) root.bar.clearAppearancePreview(); root.resetAppearance(); }
                 }

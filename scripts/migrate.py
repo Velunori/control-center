@@ -16,9 +16,7 @@ def entry_id(entry):
 
 def migrate(document):
     result = copy.deepcopy(document)
-    if result.get('bar', {}).get('id') != 'velunori.core':
-        raise ValueError('Activate Velunori core before installing Control Center')
-    layout = result['bar']['layout']
+    layout = result.setdefault('bar', {}).setdefault('layout', {})
     for section in ('left', 'center', 'right'):
         layout[section] = [entry for entry in layout.get(section, []) if entry_id(entry) not in LEGACY]
     if not any(entry_id(entry) == 'velunori.control-center' for section in ('left', 'center', 'right') for entry in layout[section]):

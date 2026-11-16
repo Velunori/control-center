@@ -1,7 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import qs.Commons
 import qs.Ui
-import "../velunori.core/kit" as V
+import "../lib/kit" as V
 import "components"
 import "Model.js" as Model
 
@@ -36,11 +37,17 @@ Item {
     }
     WidgetButton {
         objectName: "controlCenterButton"
-        x: root.showTraffic ? 98 : 0; width: 34; height: root.height
+        x: root.showTraffic ? 98 : 0; width: Style.bar.iconSlot; height: root.height
         bar: root.bar; labelVisible: false; hasVisualContent: true; active: root.controlsActive
         tooltipText: "Velunori Control Center"
         onPressed: function(button) { if (button === Qt.LeftButton) root.requested("overview"); }
-        Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 10; color: root.controlsActive ? "#37363f" : "transparent"; border.color: root.controlsActive ? designTokens.accent : "transparent" }
-        Image { anchors.centerIn: parent; width: 16; height: 16; source: "../velunori.core/assets/settings.svg"; sourceSize: Qt.size(32, 32) }
+        Rectangle { anchors.centerIn: parent; width: Math.min(Style.bar.iconSlot, root.height - 4); height: width; radius: 10; color: root.controlsActive ? "#37363f" : "transparent"; border.color: root.controlsActive ? designTokens.accent : "transparent" }
+        OpticalGlyph {
+            objectName: "controlCenterGlyph"
+            anchors.centerIn: parent; width: Style.bar.iconCanvas; height: width
+            text: "\uf013"; color: designTokens.text
+            fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
+            fontSize: Style.bar.iconFont; paintedSize: Style.bar.iconSize
+        }
     }
 }

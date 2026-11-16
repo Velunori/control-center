@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import "../../velunori.core/kit" as V
+import "../../lib/kit" as V
 import "../Model.js" as Model
 
 Item {
@@ -10,6 +10,7 @@ Item {
     property var bar: null
     property var displayController: null
     property color accent: "#a0ddbf"
+    V.DesktopBridge { id: desktopBridge; bar: root.bar }
     readonly property bool compact: width < 390
     readonly property var audio: backend.snapshot.audio || ({outputs: []})
     readonly property var output: audio.outputs.find(function(row) { return row.name === root.audio.volumeOutput; }) || audio.outputs[0] || ({label: "No audio output", volume: 0})
@@ -67,10 +68,10 @@ Item {
                             V.Toggle {
                                 implicitHeight: 24
                                 accent: root.accent
-                                checked: root.bar && root.bar.desktopState ? root.bar.desktopState[modeRow.modelData.id] === true : false
-                                enabled: root.bar && root.bar.desktopState && root.bar.desktopState[modeRow.modelData.id + "Available"] === true
+                                checked: desktopBridge.state[modeRow.modelData.id] === true
+                                enabled: desktopBridge.state[modeRow.modelData.id + "Available"] === true
                                 Accessible.name: modeRow.modelData.id === "dnd" ? "Do not disturb" : modeRow.modelData.title
-                                onClicked: root.bar.setDesktopToggle(modeRow.modelData.id, checked)
+                                onClicked: desktopBridge.setToggle(modeRow.modelData.id, checked)
                             }
                         }
                     }

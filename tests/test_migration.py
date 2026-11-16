@@ -15,5 +15,7 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(data['bar']['layout']['right'][0], 'omarchy.network')
         self.assertEqual(result['idle'], data['idle'])
 
-    def test_refuses_inactive_core(self):
-        with self.assertRaises(ValueError): migration.migrate({'bar': {'id':'omarchy.bar'}})
+    def test_stock_bar_is_preserved(self):
+        result = migration.migrate({'bar': {'id':'omarchy.bar'}})
+        self.assertEqual(result['bar']['id'], 'omarchy.bar')
+        self.assertEqual(result['bar']['layout']['right'][0]['id'], 'velunori.control-center')

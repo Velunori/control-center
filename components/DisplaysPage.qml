@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "../../velunori.core/kit" as V
+import "../../lib/kit" as V
 import "../Model.js" as Model
 
 Item {
@@ -12,6 +12,14 @@ Item {
     property color accent: "#a0ddbf"
     property var draft: []
     property var assignments: ({})
+    property string shortcutMode: "local"
+    property var shortcutTargets: ({})
+    readonly property var shortcutOutputs: names.concat(Object.keys(shortcutTargets).map(function(k) { return root.shortcutTargets[k]; }).filter(function(name, index, all) { return root.names.indexOf(name) < 0 && all.indexOf(name) === index; }))
+    function assignShortcut(slot, output) {
+        var next = Model.clone(shortcutTargets);
+        if (output) next[String(slot)] = output; else delete next[String(slot)];
+        shortcutTargets = next; dirty = true;
+    }
     property string selected: ""
     property var brightness: null
     property bool dirty: false
@@ -36,7 +44,7 @@ Item {
     }).map(String) : []
     readonly property bool canPreview: dirty && !backend.busy && !backend.pendingLayout
     implicitHeight: body.implicitHeight
-    function previewLayout() { if (canPreview) backend.perform({kind: "display-preview", monitors: draft, assignments: perMonitorWorkspaces ? {} : assignments, confirmationMonitor: preferredMonitor}); }
+    function previewLayout() { if (canPreview) backend.perform({kind: "display-preview", monitors: draft, assignments: perMonitorWorkspaces ? {} : assignments, workspaceShortcutMode: shortcutMode, workspaceShortcutTargets: shortcutTargets, confirmationMonitor: preferredMonitor}); }
     function reset() {
         var pending = backend.pendingLayout;
         var source = pending && pending.layout ? pending.layout : null;
@@ -48,6 +56,9 @@ Item {
             return monitor;
         });
         assignments = perMonitorWorkspaces ? {} : Model.clone(source ? source.assignments || {} : (backend.snapshot.saved || {}).assignments || {});
+        var saved = source || backend.snapshot.saved || {};
+        shortcutMode = saved.workspaceShortcutMode || "local";
+        shortcutTargets = Model.clone(saved.workspaceShortcutTargets || {});
         previewToken = pending ? pending.token : "";
         if (names.indexOf(selected) === -1) selected = names.indexOf(preferredMonitor) !== -1 ? preferredMonitor : (names[0] || "");
         pruneAssignments();
@@ -226,6 +237,47 @@ Item {
             ColumnLayout {
                 id: localWorkspaces
                 anchors.fill: parent; anchors.margins: 12; spacing: 10
+                Text { text: "Workspace shortcuts"; color: "#eeedf3"; font.pixelSize: 13; font.weight: Font.Medium }
+                V.Choice {
+                    objectName: "workspaceShortcutMode"
+                    Layout.fillWidth: true; implicitHeight: 32
+                    model: ["Current monitor", "Choose monitors for shortcuts"]; accent: root.accent
+                    currentIndex: root.shortcutMode === "pinned" ? 1 : 0
+                    Accessible.name: "Workspace shortcut behavior"
+                    onActivated: function(index) { root.shortcutMode = index === 1 ? "pinned" : "local"; root.dirty = true; }
+                }
+                Text {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#a4a2b1"; font.pixelSize: 11
+                    text: root.shortcutMode === "pinned"
+                        ? "Choose where Super + number opens that monitor’s local workspace. Disconnected displays fall back to the current monitor. Changes apply on Keep."
+                        : "Super + number opens a workspace on the current monitor. Changes apply on Keep."
+                }
+                GridLayout {
+                    visible: root.shortcutMode === "pinned"
+                    Layout.fillWidth: true; columns: root.width < 340 ? 1 : 2; columnSpacing: 10; rowSpacing: 6
+                    Repeater {
+                        model: 10
+                        RowLayout {
+                            id: shortcutRow
+                            required property int index
+                            Layout.fillWidth: true; Layout.preferredWidth: 1
+                            Text { text: shortcutRow.index === 9 ? "0" : String(shortcutRow.index + 1); color: "#a4a2b1"; font.pixelSize: 11; Layout.preferredWidth: 16 }
+                            V.Choice {
+                                objectName: "workspaceShortcutTarget_" + (shortcutRow.index + 1)
+                                Layout.fillWidth: true; implicitHeight: 30
+                                model: ["Current monitor"].concat(root.shortcutOutputs); accent: root.accent
+                                currentIndex: Math.max(0, model.indexOf(root.shortcutTargets[String(shortcutRow.index + 1)] || "Current monitor"))
+                                Accessible.name: "Super + " + (shortcutRow.index === 9 ? "0" : String(shortcutRow.index + 1)) + " monitor"
+                                onActivated: function(index) { root.assignShortcut(shortcutRow.index + 1, index === 0 ? "" : root.shortcutOutputs[index - 1]); }
+                            }
+                        }
+                    }
+                }
+                Text {
+                    visible: root.shortcutMode === "pinned"
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#a4a2b1"; font.pixelSize: 10
+                    text: "Shift shortcuts still move windows to the current monitor’s local workspace. Space ownership stays managed by Omarchy."
+                }
                 Text { text: "Workspaces · " + root.selected; color: "#eeedf3"; font.pixelSize: 13; font.weight: Font.Medium }
                 Text {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#a4a2b1"; font.pixelSize: 11
@@ -235,11 +287,23 @@ Item {
                     Layout.fillWidth: true; spacing: 6
                     Repeater {
                         model: 10
-                        Rectangle {
+                        AbstractButton {
                             required property int index
-                            width: 24; height: 24; radius: 6
-                            color: Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .15)
-                            Text { anchors.centerIn: parent; text: parent.index + 1; color: root.accent; font.pixelSize: 11 }
+                            objectName: "monitorWorkspace" + (index + 1)
+                            readonly property int globalId: root.workspaceBlock === undefined ? -1 : root.workspaceBlock * 10 + index + 1
+                            readonly property var currentMonitor: (root.backend.snapshot.monitors || []).find(function(m) { return m.name === root.selected; })
+                            readonly property bool current: !!currentMonitor && currentMonitor.activeWorkspace === globalId
+                            readonly property bool occupied: root.monitorWorkspaces.some(function(w) { return w.id === globalId; })
+                            width: 26; height: 26; padding: 0
+                            enabled: !!currentMonitor && currentMonitor.enabled && root.workspaceBlock !== undefined && !root.backend.busy && !root.backend.pendingLayout
+                            Accessible.name: "Workspace " + (index + 1) + " on " + root.selected
+                            onClicked: root.backend.perform({kind: "workspace-focus", monitor: root.selected, slot: index + 1})
+                            background: Rectangle {
+                                radius: 6; color: parent.current ? root.accent : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, parent.hovered ? .28 : .12)
+                                border.width: parent.occupied ? 1 : 0; border.color: root.accent
+                                opacity: parent.enabled ? 1 : .4
+                            }
+                            contentItem: Text { text: parent.index + 1; color: parent.current ? "#202025" : root.accent; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                         }
                     }
                 }
