@@ -90,6 +90,9 @@ Item {
         }
     }
     IpcHandler {
+        // Each output has its own widget, but the shell has one IPC namespace.
+        // Screen list changes transfer ownership when an output disappears.
+        enabled: !!root.QsWindow.window && root.QsWindow.window.screen === Quickshell.screens[0]
         target: "velunori.control-center"
         function show(): void { if (root.bar && root.bar.shell) root.bar.shell.summon(root.moduleName, "{}"); else root.open(); }
         function hide(): void { if (root.bar && root.bar.shell) root.bar.shell.hide(root.moduleName); else root.close(); }
